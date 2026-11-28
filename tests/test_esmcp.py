@@ -1144,3 +1144,35 @@ def test_es_login_says_whether_aliases_are_on_as_counts_and_es_smoke_replays_an_
         "aggs": {"k": {"type": "terms", "field": "agent.name", "size": 5}}}
     assert "Names in this answer" in cli._alias_legend(cfg, "errors on c1")
     assert cli._alias_legend(CFG0, "errors on c1") == ""
+
+
+def test_a_prompt_that_names_an_aliased_cluster_index_or_field_is_refused_as_a_count(tmp_path):
+    from hider import esalias
+    assert esalias.prompt_names(CFG0) == []
+    raw = json.loads(elastic.EXAMPLE.read_text())
+    raw["aliases"] = {"clusters": {c: f"c{i}" for i, c in enumerate(raw["clusters"], 1)},
+                      "indices": {p: f"i{n}" for n, p in enumerate(raw["indices"], 1)},
+                      "fields": {p: (True if "*" in p else f"f{i:02d}")
+                                 for i, p in enumerate(raw["fields"])}}
+    cfg = elastic.parse(raw, source="test")
+    names = esalias.prompt_names(cfg)
+    assert "emea" in names and "logs-app" in names and "labels.tenant_name" in names
+    assert "message" not in names   # a word of any prompt
+
+    def check(text):
+        return esmcp.prompt_findings(text, {}, seedable=esmcp.seedable_types(cfg),
+                                     shapes=esmcp.config_shapes(cfg), known=False, names=names)
+
+    assert check("Which jobs fail on c2 in i1? Group by f03 and show the message.") == []
+    found = check("Which jobs fail on EMEA in logs-app? Group by labels.tenant_name.")
+    assert len(found) == 1 and found[0].startswith("it holds 3 real cluster, index or field name")
+    assert not any(w in found[0] for w in ("emea", "EMEA", "logs-app", "tenant_name"))
+    assert check("the emeagroup report and my-emea-notes") == []      # whole names only
+    # the interactive hook reads the same names from its private check file
+    session = tmp_path / "session.json"
+    session.write_text(json.dumps({"mapping": {}}))
+    spec = tmp_path / "check.json"
+    esmcp.write_prompt_check(spec, cfg, session)
+    assert stat.S_IMODE(spec.stat().st_mode) == 0o600
+    assert esmcp.check_prompt_file(spec, "errors on emea")[0].startswith("it holds 1 real")
+    assert esmcp.check_prompt_file(spec, "errors on c2") == []

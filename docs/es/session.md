@@ -175,6 +175,11 @@ names, an index pattern and five field paths that way.
   session's own tool call and puts the real names back, for replaying it.
   `answer.md` ends with the real names behind the aliases the answer used;
   `answer.masked.md` is what the session wrote.
+- The engineer's own prompt is checked too: a prompt that holds an aliased
+  cluster key, the fixed stem of an aliased index pattern (`logs-app` of
+  `logs-app-*`) or an aliased dotted field path is refused before it is
+  sent, as a count, never quoting the name. Write the alias. A one-word
+  field name is not checked: `message` is a word of any prompt.
 - es-login prints a `NAMES` line from the bridge: aliases on or off, and
   how many names of each kind are aliased or shown as written.
 

@@ -981,16 +981,24 @@ _TIER1 = None
 
 
 def prompt_findings(text: str, mapping: dict[str, str], *, seedable: set[str],
-                    shapes: list[tuple[str, re.Pattern]], known: bool = True) -> list[str]:
+                    shapes: list[tuple[str, re.Pattern]], known: bool = True,
+                    names: list[str] | tuple = ()) -> list[str]:
     """Why a prompt may not go to Claude Code, one line per reason; [] when
     it may. Never quotes the value. ``known`` also refuses a value the case
-    holds (the interactive hook, where nothing masks it)."""
+    holds (the interactive hook, where nothing masks it). ``names`` are the
+    real site-map names the session sees under an alias
+    (:func:`esalias.prompt_names`): typed in a prompt they would reach it
+    as written."""
     global _TIER1
     from . import pipeline, pseudonym, research
 
     if not isinstance(text, str):
         return ["the prompt is not text"]
     out: list[str] = []
+    held = esalias.names_in_prompt(text, list(names)) if names else 0
+    if held:
+        out.append(f"it holds {held} real cluster, index or field name(s) that this session "
+                   "is given under an alias: write the alias instead")
     masking = {k: v for k, v in mapping.items() if not elastic.log_vocabulary_only(v)}
     rest = _without_labels(text, mapping)
     # whole values the case holds: a finding where nothing masks them (the
@@ -1051,7 +1059,8 @@ def write_prompt_check(path: Path, config: elastic.ElasticConfig, session_json: 
     with os.fdopen(fd, "w", encoding="utf-8") as f:
         json.dump({"schema": PROMPT_CHECK_SCHEMA, "session": str(session_json),
                    "seedable": sorted(seedable_types(config)),
-                   "shapes": [[r.type, r.shape.pattern] for r in config.shaped_rules]}, f)
+                   "shapes": [[r.type, r.shape.pattern] for r in config.shaped_rules],
+                   "names": esalias.prompt_names(config)}, f)
 
 
 def check_prompt_file(check_path: str | Path, prompt: Any) -> list[str]:
@@ -1062,7 +1071,8 @@ def check_prompt_file(check_path: str | Path, prompt: Any) -> list[str]:
     shapes = [(t, re.compile(elastic._SHAPE_BOUND_L + r"(?:" + p + r")" + elastic._SHAPE_BOUND_R))
               for t, p in spec["shapes"]]
     return prompt_findings(prompt, _read_mapping(Path(spec["session"])),
-                           seedable=set(spec["seedable"]), shapes=shapes)
+                           seedable=set(spec["seedable"]), shapes=shapes,
+                           names=spec.get("names") or ())
 
 
 def hook_settings(check_path: Path) -> dict:

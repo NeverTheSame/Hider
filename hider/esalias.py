@@ -50,6 +50,30 @@ def state(config: elastic.ElasticConfig) -> dict:
                                                ("fields", a.fields))}}
 
 
+def prompt_names(config: elastic.ElasticConfig) -> list[str]:
+    """The real names an engineer's own prompt must not carry once the site
+    aliases them: cluster keys, the fixed stem of an index pattern, dotted
+    field paths. A one-word field name is left out: ``message`` is also a
+    word of any prompt. Empty without an ``aliases`` section."""
+    a = config.aliases
+    if a is None:
+        return []
+    names = [real for real, alias in a.clusters if alias is not None]
+    for real, alias in a.indices:
+        stem = real.split("*", 1)[0].rstrip("-._")
+        if alias is not None and len(stem) >= 4:
+            names.append(stem)
+    names += [real for real, alias in a.fields if alias is not None and "." in real]
+    return sorted(set(names), key=len, reverse=True)
+
+
+def names_in_prompt(text: str, names: list[str]) -> int:
+    """How many of ``names`` stand in ``text`` as whole names, any casing.
+    A count: the finding never quotes one."""
+    return sum(1 for n in names if re.search(
+        r"(?<![\w.@-])" + re.escape(n) + r"(?![\w@]|[.-]\w)", text, re.I))
+
+
 class Translator:
     def __init__(self, config: elastic.ElasticConfig):
         a = config.aliases

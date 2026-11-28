@@ -768,8 +768,10 @@ def _es_research(args: argparse.Namespace, client, sessions_dir: Path, cfg) -> i
             # hold. Checked on the prompt as typed (values the case holds are
             # masked below, so they are not findings), before the preview and
             # whatever --yes says.
+            from . import esalias
             findings = esmcp.prompt_findings(prompt, mapping, seedable=esmcp.seedable_types(cfg),
-                                             shapes=esmcp.config_shapes(cfg), known=False)
+                                             shapes=esmcp.config_shapes(cfg), known=False,
+                                             names=esalias.prompt_names(cfg))
             if findings:
                 for f in findings:
                     print(f"REFUSED  code=prompt_identifier: the prompt was not sent; {f}")
