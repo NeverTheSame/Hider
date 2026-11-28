@@ -1249,6 +1249,17 @@ _JOB_REF = re.compile(
     r"((?:[A-Z][\w'’&-]*)(?:[ ](?:[A-Z][\w'’&-]*|\d{1,4}(?![\w-])))*)"
 )
 
+#: One capitalised word after "job" that is the name of a property, not of
+#: a job: "Job Name: ...", "Job Type: Full". A short fixed list, like the
+#: other readability lists; the structural test beside it (a single word
+#: followed by ``:`` or ``=``) catches the keys this list does not name.
+_JOB_KEY_WORDS = frozenset({
+    "name", "type", "id", "status", "state", "result", "session", "kind", "mode", "level",
+    "count", "details", "info", "summary", "progress", "statistics", "settings", "options",
+    "schedule", "history", "log", "report", "duration", "priority",
+})
+_KEY_FOLLOWS = re.compile(r"[ ]{0,2}[:=]")
+
 
 class EsScrubber(jsonscrub.JsonScrubber):
     """A case-scoped scrubber for Kibana async-search responses.
@@ -1524,8 +1535,27 @@ class EsScrubber(jsonscrub.JsonScrubber):
                 words = m.group(1).split()
                 if all(pipeline.is_log_word(w) for w in words):
                     continue  # "job Failed", "Job Running": an outcome, not a name
+                if len(words) == 1 and (
+                        words[0].casefold() in _JOB_KEY_WORDS
+                        or _KEY_FOLLOWS.match(text, m.end())
+                        or self.vocabulary_skip(words[0]) is not None):
+                    # "Job Name: ...", "Job Type=Full", "Job Id 12": the word
+                    # is a key or an ordinary word. Labelled, it became a
+                    # known value and the case hid "name" and "type" in
+                    # every message that followed. A job with a one-word
+                    # name is hidden by the vocabulary, which reads the
+                    # job field itself.
+                    continue
                 self.label_for(self._job_rule, m.group(1))
         return super()._scrub_text(text, shaped_only=shaped_only)
+
+    def _text_name_stays_local(self, etype: str, value: str) -> bool:
+        """A name a text tier found (a profile entry, the classifier) that
+        the vocabulary's own readability rules would not learn - a short
+        word, a stopword, an ordinary word, a log word - is masked where it
+        was found and never becomes a known value. One "IS" inside a
+        display name must not hide the word "is" in every later message."""
+        return etype in {"ORG_NAME", "PERSON_NAME"} and self.vocabulary_skip(value) is not None
 
     # -- the name vocabulary ------------------------------------------------
     #

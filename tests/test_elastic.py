@@ -880,6 +880,57 @@ def test_a_job_named_only_in_free_text_is_labelled_on_a_fresh_case():
         assert s._scrub_text(line) == line
 
 
+@pytest.mark.parametrize("line", [
+    "Job Name: Harbor Nightly, Job Type: Full, Job Id 12",
+    "Total count of failed items: 3 (Job Status = Warning)",
+    "Job Details follow, Job Summary: none",
+    "Job Sync: started",          # a key by its colon
+    "Job Team is waiting",        # an ordinary word
+])
+def test_a_key_word_after_job_is_not_a_job_name_and_hides_nothing_later(line):
+    """On a real cluster "Job Name: ..." made "Name" a job name, and the
+    case then hid the words "name" and "type" in every later message."""
+    s = _session()
+    s._scrub_text(line)
+    later = "the name and type of the job status: no details, no summary, sync team"
+    assert s._scrub_text(later) == later
+    for word in ("name", "type", "status", "details", "summary", "sync", "team"):
+        assert jsonscrub_norm(word) not in s.known
+
+
+def jsonscrub_norm(v: str) -> str:
+    from hider import jsonscrub
+    return jsonscrub._norm(v)
+
+
+def test_a_job_named_after_the_word_job_is_still_labelled_beside_a_key():
+    s = _session()
+    out = s._scrub_text("Job Name: Harbor Nightly; Job Harbor Nightly (12) queued; job Fernhill started")
+    assert "Harbor Nightly" not in out and "Fernhill" not in out
+    assert out.startswith("Job Name: <Job_Name-")
+
+
+def test_a_short_or_ordinary_name_found_in_text_is_masked_there_and_spreads_nowhere(monkeypatch):
+    """A text tier (a profile entry, the classifier) that takes "IS" for an
+    organisation must not make the case hide "is" from then on."""
+    s = _session()
+    real = s.pipe.detect
+
+    def detect(line):
+        found, degraded = real(line)
+        for word, etype in (("IS", "ORG_NAME"), ("Harbor Ridge", "ORG_NAME")):
+            i = line.find(word)
+            if i >= 0:
+                found = list(found) + [pipeline.Span(i, i + len(word), etype, 0.9, "tier1")]
+        return found, degraded
+
+    monkeypatch.setattr(s.pipe, "detect", detect)
+    first = s._scrub_text("(Team: IS Department of Harbor Ridge)")
+    assert " IS " not in first and "Harbor Ridge" not in first
+    later = s._scrub_text("EWS is blocked by policy at harbor ridge")
+    assert later.startswith("EWS is blocked by policy at <Org-")
+
+
 # -- job names with no marker: the case's job-name vocabulary ------------------
 #
 # "Harbour Nightly finished with warnings": no "job" in front, so _JOB_REF

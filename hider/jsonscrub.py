@@ -686,9 +686,9 @@ class JsonScrubber:
                     # through the document, or every "server" would go.
                     common = s.tier == "tier2" and all(
                         _is_common(w) for w in original.casefold().split())
-                    self._remember(original, label,
-                                   pseudonym._canonical_type(s.entity_type, original),
-                                   index=not common)
+                    etype = pseudonym._canonical_type(s.entity_type, original)
+                    common = common or self._text_name_stays_local(etype, original)
+                    self._remember(original, label, etype, index=not common)
                     if s.entity_type in {"EMAIL_ADDRESS", "UPN_EMAIL"}:
                         self._register_parts("UPN_EMAIL", original, label)
                     buf.append(label)
@@ -697,6 +697,12 @@ class JsonScrubber:
             line = _PHONE.sub(lambda m: self._phone(m.group(0)), "".join(buf))
             out_lines.append(line)
         return "\n".join(out_lines)
+
+    def _text_name_stays_local(self, etype: str, value: str) -> bool:
+        """Whether a name a text tier found is masked where it stands and
+        not spread through the rest. Never, for an export; the
+        Elasticsearch scrubber applies its vocabulary's readability rules."""
+        return False
 
     def _phone(self, raw: str) -> str:
         digits = re.sub(r"\D", "", raw)
