@@ -63,41 +63,71 @@ main { max-width: 1500px; margin: 0 auto; padding: 16px; }
 .chips span { font-size: 12px; padding: 2px 8px; border: 1px dashed var(--line); border-radius: 999px; cursor: pointer; }
 .note { background: var(--warn-bg); border-radius: 8px; padding: 10px 12px; font-size: 13px; white-space: pre-wrap; margin: 10px 0; }
 
-.heads, .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.heads { position: sticky; top: 49px; z-index: 4; background: var(--bg); padding: 8px 0; }
-.heads div { font-weight: 650; padding: 6px 10px; border-radius: 8px; }
-.heads .c { background: var(--claude-bg); color: var(--claude); }
-.heads .h { background: var(--hider-bg); color: var(--hider); }
-.heads small { font-weight: 400; color: var(--muted); margin-left: 6px; }
-.step { margin-bottom: 10px; }
-.step .what { font-size: 12px; color: var(--muted); margin: 0 0 3px 2px; display: flex; gap: 8px; }
-.cell { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px;
-  overflow: auto; max-height: 340px; }
-.cell.c { border-left: 3px solid var(--claude); } .cell.h { border-left: 3px solid var(--hider); }
-.cell.open { max-height: none; }
-.cell pre { margin: 0; font: 12.5px/1.45 var(--mono); white-space: pre-wrap; word-break: break-word; }
-.cell.text pre { font: 14px/1.5 inherit; }
-.answer .cell { max-height: none; border-width: 1px 1px 1px 3px; }
-.answer .cell pre { font: 14.5px/1.55 inherit; }
+/* ---- an open case: two panels above, the console below ---- */
+body.incase { height: 100vh; overflow: hidden; display: flex; flex-direction: column; }
+body.incase main { flex: 1; min-height: 0; max-width: none; width: 100%; padding: 10px 14px 12px; }
+#case { height: 100%; display: flex; flex-direction: column; gap: 10px; }
+.views { position: relative; flex: 0 0 38%; min-height: 150px; overflow-y: auto; display: grid; grid-template-columns: 1fr 1fr;
+  column-gap: 12px; align-content: start; grid-auto-rows: max-content; border-radius: 10px; }
+.vh { position: sticky; top: 0; z-index: 3; font-weight: 650; padding: 7px 12px; border-radius: 10px 10px 0 0; }
+.vh.c { background: var(--claude-bg); color: var(--claude); border-bottom: 2px solid var(--claude); }
+.vh.h { background: var(--hider-bg); color: var(--hider); border-bottom: 2px solid var(--hider); }
+.vh small { font-weight: 400; color: var(--muted); margin-left: 6px; }
+.vc { background: var(--panel); padding: 7px 12px 8px; border-bottom: 1px solid var(--line);
+  max-height: 230px; overflow: hidden; min-width: 0; }
+.vc.c { border-left: 3px solid var(--claude); } .vc.h { border-left: 3px solid var(--hider); }
+.vc.open { max-height: none; }
+.vc.flash { box-shadow: inset 0 0 0 2px var(--claude); }
+.vc.held { background: var(--hider-bg); }
+.vt { font-size: 11.5px; color: var(--muted); margin-bottom: 3px; text-transform: uppercase; letter-spacing: .03em; }
+.vc pre { margin: 0; font: 12.5px/1.45 var(--mono); white-space: pre-wrap; word-break: break-word; }
+.vc.text pre { font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+.vf { grid-column: 1 / -1; font-size: 12px; color: var(--muted); padding: 2px 4px 8px; }
+.vf span { cursor: pointer; text-decoration: underline; }
+.vempty { grid-column: 1 / -1; color: var(--muted); font-size: 13px; padding: 14px 12px; }
 .lab { background: var(--lab); color: var(--lab-ink); border-radius: 4px; padding: 0 3px; }
 .hid { background: var(--hid); color: var(--hid-ink); border-radius: 4px; padding: 0 3px; }
 .lab.hot, .hid.hot { outline: 2px solid var(--claude); }
-.wide { grid-column: 1 / -1; }
+
+/* the console: the look of Claude Code in a terminal, in either colour scheme */
+.term { flex: 1; min-height: 0; display: flex; flex-direction: column; background: #1b1b19; color: #e9e6dc;
+  border-radius: 10px; border: 1px solid #34332e; font: 13.5px/1.55 var(--mono); overflow: hidden; }
+.tbar { display: flex; align-items: center; gap: 8px; padding: 6px 12px; background: #262623; color: #9a968a;
+  font-size: 12px; border-bottom: 1px solid #34332e; }
+.tbar i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; background: #4a4943; }
+.tout { flex: 1; min-height: 0; overflow-y: auto; padding: 12px 16px 6px; }
+.ln { white-space: pre-wrap; word-break: break-word; margin: 0 0 9px; }
+.ln.go { cursor: pointer; } .ln.go:hover { background: #24241f; }
+.ln .b { color: #6fbf73; } .ln.err .b, .ln.err { color: #e98080; }
+.ln.you { color: #b9b5a8; } .ln.you .b { color: #9a968a; }
+.ln.dim, .ln .dim { color: #8f8b80; }
+.ln .tool { font-weight: 650; }
+.ln .sub { display: block; color: #a8a498; padding-left: 2ch; }
+.ln .tl { color: #9cc4ee; }
+.welcome { border: 1px solid #d97757; border-radius: 6px; padding: 9px 14px; margin: 0 0 12px; max-width: 760px; }
+.welcome b { color: #d97757; font-weight: 650; }
+.welcome .dim { color: #8f8b80; }
+.welcome .ex { color: #c9c5b8; cursor: pointer; display: block; padding-left: 2ch; }
+.welcome .ex:hover { color: #fff; text-decoration: underline; }
+#working { padding: 0 16px 6px; color: #d97757; }
+#held { padding: 0 16px; }
+.heldbox { border: 1px solid #d97757; border-radius: 6px; padding: 8px 12px; margin-bottom: 8px; }
+.heldbox .acts { display: flex; gap: 8px; margin-top: 6px; align-items: center; flex-wrap: wrap; }
+.heldbox .acts span { color: #a8a498; font-size: 12.5px; }
+.term button { font: inherit; background: #2c2c28; color: #e9e6dc; border: 1px solid #4a4943; padding: 3px 10px; }
+.term button.primary { background: #d97757; border-color: #d97757; color: #1b1b19; }
+.tin { display: flex; gap: 8px; align-items: flex-start; margin: 2px 12px 0; padding: 8px 12px;
+  border: 1px solid #5a5850; border-radius: 8px; }
+.tin:focus-within { border-color: #d97757; }
+.tin .pr { color: #9a968a; }
+.tin textarea { flex: 1; background: transparent; color: #e9e6dc; border: 0; outline: 0; padding: 0; resize: none;
+  font: inherit; min-height: 22px; max-height: 160px; border-radius: 0; }
+.tfoot { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; padding: 5px 16px 8px; color: #8f8b80; font-size: 12px; }
+.tfoot input[type=checkbox] { width: auto; margin: 0 4px 0 0; }
+.tfoot input[type=number] { width: 58px; padding: 0 4px; background: #262623; color: #e9e6dc; border: 1px solid #4a4943; font: inherit; }
+.tfoot label { cursor: pointer; }
 .msg { border-radius: 8px; padding: 8px 12px; font-size: 13.5px; background: var(--warn-bg); white-space: pre-wrap; }
-.msg.bad { border: 1px solid var(--bad); }
-.guide { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin-bottom: 10px; font-size: 14px; }
-.guide h3 { margin: 0 0 8px; font-size: 15px; }
-.guide ol { margin: 0 0 10px; padding-left: 20px; }
-.guide li { margin: 3px 0; }
-.guide .ex { display: block; width: 100%; text-align: left; margin: 6px 0 0; padding: 8px 10px; font-size: 13.5px; white-space: normal; }
-.more { font-size: 12px; color: var(--muted); cursor: pointer; margin: 2px 0 0 2px; }
-.ask { position: sticky; bottom: 0; background: var(--bg); padding: 10px 0 14px; }
-.ask .row textarea { min-height: 46px; resize: vertical; }
-.working { font-size: 13px; color: var(--muted); margin: 4px 2px; }
 #hidebtn { position: fixed; display: none; z-index: 9; background: var(--hider); color: #fff; border-color: var(--hider); box-shadow: 0 2px 8px rgba(0,0,0,.25); }
-#held .step { border: 2px solid var(--hider); border-radius: 10px; padding: 10px; background: var(--hider-bg); }
-#held .acts { display: flex; gap: 8px; margin-top: 8px; align-items: center; }
-#held .acts span { font-size: 13px; color: var(--muted); }
 .hide { display: none !important; }
 </style>
 </head>
@@ -163,23 +193,25 @@ main { max-width: 1500px; margin: 0 auto; padding: 16px; }
 </section>
 
 <section id="case" class="hide">
-  <div class="heads">
-    <div class="c">What Claude sees and does<small>labels and aliases only</small></div>
-    <div class="h">What Hider knows<small>the real value behind each one &middot; select text here to hide it</small></div>
+  <div class="views" id="views">
+    <div class="vh c">What Claude knows<small>labels and aliases only</small></div>
+    <div class="vh h">What Hider knows<small>the real value behind each one &middot; select text here to hide it</small></div>
   </div>
-  <div id="feed"></div>
-  <div id="held"></div>
-  <div class="ask">
-    <div class="working"><label title="With this on, every reply waits here until you release or refuse it. Claude sees nothing until you decide."><input type="checkbox" id="hold" style="width:auto"> Hold each reply until I release it</label>
-      &middot; <label title="Claude Code stops a question when it has spent this much">limit per question $ <input type="number" id="budget" value="3" min="0.1" max="50" step="0.5" style="width:70px;padding:2px 6px"></label>
-      <span id="working" class="hide"> &middot; Claude is working&hellip;</span></div>
-    <div class="row">
-      <textarea id="q" placeholder="Ask about this case. Say 'the seeded tenant' rather than the customer's name."></textarea>
-      <button id="send" class="primary">Ask</button>
+  <div class="term">
+    <div class="tbar"><i></i><i></i><i></i><span id="ttitle">claude</span></div>
+    <div id="feed" class="tout"></div>
+    <div id="held"></div>
+    <div id="working" class="hide"></div>
+    <div class="tin"><span class="pr">&gt;</span><textarea id="q" rows="1" placeholder="Ask about this case. Call the customer 'the seeded tenant'."></textarea></div>
+    <div class="tfoot">
+      <label title="With this on, every reply waits here until you release or refuse it. Claude sees nothing until you decide."><input type="checkbox" id="hold">hold each reply until I release it</label>
+      <span>&middot;</span>
+      <label title="Claude Code stops a question when it has spent this much">limit per question $ <input type="number" id="budget" value="3" min="0.1" max="50" step="0.5"></label>
+      <span class="grow"></span>
+      <span>Enter sends &middot; Shift+Enter starts a new line &middot; click a step to see both sides above</span>
     </div>
   </div>
 </section>
-</main>
 <button id="hidebtn">Hide this from now on</button>
 
 <script>
@@ -222,94 +254,146 @@ function sides(list) {
   return {left, right, hidden, renamed};
 }
 function count(n, one, many) { return n + " " + (n === 1 ? one : many); }
+function leftOf(list) { return (list || []).map(s => "t" in s ? s.t : s.l).join(""); }
+function nearEnd(box) { return box.scrollHeight - box.scrollTop - box.clientHeight < 90; }
 
-function step(title, list, opts) {
+/* One step in the two panels above: Claude's side and Hider's side, in one
+   row so they stay level. Returns the counts for the console line. */
+function both(key, title, list, opts) {
   opts = opts || {};
-  const s = sides(list);
-  const wrap = el("div", "step" + (opts.cls ? " " + opts.cls : ""));
-  const what = el("div", "what");
-  what.append(el("span", "", title));
-  if (opts.extra) what.append(el("span", "", opts.extra));
-  wrap.append(what);
-  const pair = el("div", "pair");
-  const c = el("div", "cell c" + (opts.text ? " text" : "")), h = el("div", "cell h" + (opts.text ? " text" : ""));
-  c.append(s.left); h.append(s.right);
-  pair.append(c, h); wrap.append(pair);
+  const v = $("views"), stick = nearEnd(v), s = sides(list);
+  const e = $("vempty"); if (e) e.remove();
+  const cls = (opts.text ? " text" : "") + (opts.cls ? " " + opts.cls : "");
+  const c = el("div", "vc c" + cls), h = el("div", "vc h" + cls);
+  c.id = "v" + key; h.id = "w" + key;
+  c.append(el("div", "vt", title), s.left); h.append(el("div", "vt", title), s.right);
   const bits = [];
   if (s.hidden) bits.push(count(s.hidden, "value hidden", "values hidden"));
   if (s.renamed) bits.push(count(s.renamed, "name replaced", "names replaced"));
-  const foot = el("div", "more", bits.join(" · "));
-  if ((s.left.textContent || "").length > 900) {
-    const t = el("span", "", (bits.length ? " · " : "") + "show all");
-    t.onclick = () => { const on = c.classList.toggle("open"); h.classList.toggle("open", on); t.textContent = (bits.length ? " · " : "") + (on ? "show less" : "show all"); };
+  const foot = el("div", "vf", bits.join(" · ")); foot.id = "f" + key;
+  v.append(c, h, foot);
+  if (c.scrollHeight > c.clientHeight + 4 || h.scrollHeight > h.clientHeight + 4) {
+    if (bits.length) foot.append(" · ");
+    const t = el("span", "", "show all");
+    t.onclick = () => { const on = c.classList.toggle("open"); h.classList.toggle("open", on); t.textContent = on ? "show less" : "show all"; };
     foot.append(t);
   }
-  if (foot.textContent) wrap.append(foot);
-  return wrap;
+  if (stick) v.scrollTop = v.scrollHeight;
+  return {hidden: s.hidden, renamed: s.renamed, note: bits.join(" · ")};
 }
-function notice(text, bad) {
-  const wrap = el("div", "step"); wrap.append(el("div", "msg" + (bad ? " bad" : ""), text)); return wrap;
+function jump(key) {
+  const c = $("v" + key), h = $("w" + key), v = $("views");
+  if (!c) return;
+  v.scrollTop = Math.max(0, c.offsetTop - v.querySelector(".vh").offsetHeight - 4);
+  for (const n of [c, h]) { n.classList.add("flash"); setTimeout(() => n.classList.remove("flash"), 1400); }
 }
 
-/* What to do with an open case, shown until the first question. An example
-   fills the box and sends nothing. */
-function guide(ev) {
-  const g = el("div", "guide"); g.id = "guide";
-  g.append(el("h3", "", "What to do now"));
-  const ol = el("ol");
-  for (const t of [
-    "Type a question in the box below and press Ask, or click an example to fill the box.",
-    "Each step Claude takes then appears here in two columns: on the left what Claude sees, on the right the same step with the real names put back, highlighted.",
-    "A name on the right that Claude should not have seen? Select it there and press \"Hide this from now on\".",
-    "Call the customer \"the seeded tenant\". Claude knows it only as " + ((ev.seeded[0] || {}).label || "a label") + ".",
-  ]) ol.append(el("li", "", t));
-  g.append(ol);
-  const on = ev.mode === "real" && ev.where ? " Work on cluster " + ev.where + "." : "";
-  for (const q of [
-    "Find the main error kinds for the seeded tenant in the last 3 days, how many documents each has and when each started. Then give the most likely cause." + on,
-    "Which jobs of the seeded tenant failed in the last 7 days, and with which errors?" + on,
-    "Fetch the five newest error documents for the seeded tenant and quote the most informative message exactly as shown to you." + on,
-  ]) {
-    const b = el("button", "ex", q);
-    b.onclick = () => { $("q").value = q; $("q").focus(); };
-    g.append(b);
+/* ---- the console: what Claude Code would print, Claude's side only ---- */
+const LABEL = /<[A-Za-z][A-Za-z0-9_]*-\d+>/g;
+function marked(text, cls) {
+  const span = el("span", cls || "");
+  let last = 0;
+  for (const m of String(text).matchAll(LABEL)) {
+    if (m.index > last) span.append(text.slice(last, m.index));
+    span.append(el("span", "tl", m[0])); last = m.index + m[0].length;
   }
-  g.append(el("div", "hint", "One question takes one to eight minutes and costs about $0.30 to $1 of Claude usage."));
-  return g;
+  if (last < text.length) span.append(text.slice(last));
+  return span;
+}
+function line(cls, key) {
+  const d = el("div", "ln" + (cls ? " " + cls : ""));
+  if (key) { d.classList.add("go"); d.title = "show this step from both sides, above"; d.onclick = () => { if (!String(window.getSelection())) jump(key); }; }
+  return d;
+}
+function put(node) {
+  const f = $("feed"), stick = nearEnd(f);
+  f.append(node);
+  if (stick) f.scrollTop = f.scrollHeight;
+  return node;
+}
+function notice(text, bad) { const d = line(bad ? "err" : "dim"); d.append(marked(text)); return d; }
+function brief(jsonText, max) {
+  let o;
+  try { o = JSON.parse(jsonText); } catch (e) { o = null; }
+  let s = o && typeof o === "object" && !Array.isArray(o)
+    ? Object.entries(o).map(([k, v]) => k + ": " + JSON.stringify(v)).join(", ")
+    : String(jsonText).replace(/\s+/g, " ");
+  return s.length > max ? s.slice(0, max - 1) + "…" : s;
+}
+function excerpt(text, lines, width) {
+  const all = String(text).split("\n").filter(l => l.trim());
+  const head = all.slice(0, lines).map(l => l.length > width ? l.slice(0, width - 1) + "…" : l);
+  if (all.length > lines) head.push("… +" + (all.length - lines) + " lines");
+  return head.join("\n");
 }
 
+function welcome(ev) {
+  const w = el("div", "welcome");
+  const head = el("div"); head.append(el("b", "", "✻ Hider case " + ev.case));
+  w.append(head);
+  const who = (ev.seeded || []).map(s => s.label).join(", ");
+  w.append(el("div", "dim", (ev.where ? "cluster " + ev.where + " · " : "") + "Claude knows the customer as " + (who || "a label")));
+  w.append(el("div", "dim", "Type a question below. Claude's steps print here; the panels above show each step from both sides."));
+  if (ev.mode === "demo") {
+    w.append(el("div", "dim", "Try:"));
+    for (const q of [
+      "Find the main error kinds for the seeded tenant in the last 3 days and how many documents each has.",
+      "Which jobs of the seeded tenant failed in the last 7 days, and with which errors?",
+    ]) { const x = el("span", "ex", "> " + q); x.onclick = () => { $("q").value = q; fit(); $("q").focus(); }; w.append(x); }
+  }
+  return w;
+}
+
+let askedAt = 0;
 function draw(ev) {
-  const f = $("feed");
+  const key = ev.seq;
   if (ev.kind === "opened") {
-    const lines = ev.seeded.map(s => s.value + "  →  Claude sees " + s.label);
-    f.append(notice("Case opened. Hidden from the start:\n" + lines.join("\n")));
-    f.append(guide(ev));
+    $("ttitle").textContent = "claude · case " + ev.case + (ev.where ? " · cluster " + ev.where : "");
+    put(welcome(ev));
+    const list = [];
+    for (const s of ev.seeded || []) list.push({t: "the customer: "}, {l: s.label, v: s.value, k: s.type}, {t: "\n"});
+    if (list.length) both(key, "Hidden from the start", list.slice(0, -1), {text: true});
   } else if (ev.kind === "ask") {
-    const g = $("guide"); if (g) g.remove();
-    f.append(step("You asked", ev.sides, {text: true, extra: ev.hidden ? "names in your question were replaced before sending" : ""}));
+    askedAt = (ev.at || Date.now() / 1000) * 1000;
+    both(key, "You asked", ev.sides, {text: true});
+    const d = line("you", key); d.append(el("span", "b", "> "), marked(leftOf(ev.sides))); put(d);
   } else if (ev.kind === "say") {
-    f.append(step("Claude says", ev.sides, {text: true}));
+    both(key, "Claude says", ev.sides, {text: true});
+    const d = line("", key); d.append(el("span", "b", "⏺ "), marked(leftOf(ev.sides))); put(d);
   } else if (ev.kind === "call") {
-    f.append(step("Claude calls " + ev.tool, ev.sides));
+    both(key, "Claude calls " + ev.tool, ev.sides);
+    const d = line("", key);
+    d.append(el("span", "b", "⏺ "), el("span", "tool", ev.tool), marked("(" + brief(leftOf(ev.sides), 220) + ")"));
+    put(d);
   } else if (ev.kind === "result") {
-    f.append(step(ev.error ? "Hider refused" : "Hider returned", ev.sides));
+    const r = both(key, ev.error ? "Hider refused" : "Hider returned", ev.sides);
+    const d = line(ev.error ? "err" : "", key);
+    const text = leftOf(ev.sides), rows = text.split("\n").length;
+    const shown = ev.error ? excerpt(text, 6, 150).replace(/\n/g, "\n   ") : brief(text, 260);
+    d.append(marked("⎿  " + shown, "sub"));
+    const tail = [!ev.error && rows > 3 ? rows + " lines" : "", r.note].filter(Boolean).join(" · ");
+    if (tail) d.append(el("span", "sub dim", "   " + tail));
+    put(d);
   } else if (ev.kind === "answer") {
+    both(key, "Answer", ev.sides, {text: true, cls: "open"});
+    const d = line(ev.error ? "err" : "", key); d.append(el("span", "b", "⏺ "), marked(leftOf(ev.sides))); put(d);
     const cost = typeof ev.cost === "number" ? "$" + ev.cost.toFixed(2) : "";
-    f.append(step("Answer", ev.sides, {text: true, cls: "answer",
-      extra: [ev.seconds ? ev.seconds + " s" : "", cost, ev.blocked ? ev.blocked + " blocked tool calls" : ""].filter(Boolean).join(" · ")}));
+    put(notice("✻ " + [ev.seconds ? ev.seconds + " s" : "", cost, ev.blocked ? ev.blocked + " blocked tool calls" : "",
+      "the answer with real names is in the right panel above"].filter(Boolean).join(" · ")));
   } else if (ev.kind === "refused") {
-    f.append(notice("Not sent to Claude. " + ev.reasons.join("\n"), true));
+    put(notice("Not sent to Claude. " + ev.reasons.join("\n"), true));
   } else if (ev.kind === "failed") {
-    f.append(notice("Claude Code stopped (" + ev.code + "). " + ev.message, true));
+    put(notice("Claude Code stopped (" + ev.code + "). " + ev.message, true));
   } else if (ev.kind === "hold") {
-    f.append(notice(ev.on ? "Hold is on: every reply now waits for you before Claude gets it."
-                          : "Hold is off: replies go to Claude at once."));
+    put(notice(ev.on ? "Hold is on: every reply now waits for you before Claude gets it."
+                     : "Hold is off: replies go to Claude at once."));
   } else if (ev.kind === "withheld") {
-    f.append(notice("You refused that reply. Claude was told it was not released.", true));
+    put(notice("You refused that reply. Claude was told it was not released.", true));
   } else if (ev.kind === "hidden") {
-    f.append(notice("Hidden from now on: “" + ev.value + "” → " + ev.labels.join(", ") + ". " +
-      (ev.seen_before ? "Claude already received it in " + count(ev.seen_before, "place", "places") + " above; that cannot be taken back."
-                      : "Claude had not received it.")));
+    put(notice("Hidden from now on: “" + ev.value + "” → " + ev.labels.join(", ") + ". " +
+      (ev.from_question ? "It is a part of the customer's name in your question; Claude gets the label."
+        : ev.seen_before ? "Claude already received it in " + count(ev.seen_before, "place", "places") + " above; that cannot be taken back."
+        : "Claude had not received it.")));
   }
 }
 
@@ -325,12 +409,12 @@ document.addEventListener("mouseup", () => {
   const b = $("hidebtn"), sel = window.getSelection();
   const text = sel ? sel.toString().trim() : "";
   const node = sel && sel.anchorNode ? (sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement) : null;
-  if (!inCase || !text || text.length > 128 || text.includes("\n") || !node || !node.closest(".cell.h")) { b.style.display = "none"; return; }
+  if (!inCase || !text || text.length > 128 || text.includes("\n") || !node || !node.closest(".vc.h")) { b.style.display = "none"; return; }
   const r = sel.getRangeAt(0).getBoundingClientRect();
   b.style.left = Math.max(8, r.left) + "px"; b.style.top = (r.bottom + 6) + "px"; b.style.display = "block";
   b.onclick = async () => {
     b.style.display = "none";
-    try { await api("/api/hide", {text}); } catch (e) { $("feed").append(notice("Could not hide it: " + e.message, true)); }
+    try { await api("/api/hide", {text}); } catch (e) { put(notice("Could not hide it: " + e.message, true)); }
     sel.removeAllRanges();
   };
 });
@@ -388,31 +472,41 @@ $("go").onclick = async () => {
 };
 
 function enterCase() {
-  inCase = true; seen = 0; $("feed").textContent = "";
-  $("start").classList.add("hide"); $("case").classList.remove("hide");
+  inCase = true; seen = 0; $("feed").textContent = ""; heldShown = ""; $("held").textContent = "";
+  document.querySelectorAll("#views > :not(.vh)").forEach(n => n.remove());
+  const empty = el("div", "vempty", "Nothing yet. Each step of the case appears here from both sides."); empty.id = "vempty";
+  $("views").append(empty);
+  document.body.classList.add("incase");
+  $("start").classList.add("hide"); $("case").classList.remove("hide"); $("q").focus();
   for (const id of ["save", "close", "cost", "casename"]) $(id).classList.remove("hide");
   poll();
 }
 function leaveCase() {
   inCase = false; accept = false;
+  document.body.classList.remove("incase");
   $("case").classList.add("hide"); $("start").classList.remove("hide");
   for (const id of ["save", "close", "cost", "casename"]) $(id).classList.add("hide");
   tick();
 }
 $("close").onclick = async () => { try { await api("/api/close", {}); } catch (e) {} leaveCase(); };
 $("save").onclick = async () => {
-  try { const r = await api("/api/save", {}); $("feed").append(notice("Saved, with real values, to " + r.path)); }
-  catch (e) { $("feed").append(notice("Could not save: " + e.message, true)); }
+  try { const r = await api("/api/save", {}); put(notice("Saved, with real values, to " + r.path)); }
+  catch (e) { put(notice("Could not save: " + e.message, true)); }
 };
+let busy = false;
+function fit() { const q = $("q"); q.style.height = "auto"; q.style.height = Math.min(160, q.scrollHeight) + "px"; }
 async function send() {
   const text = $("q").value.trim();
   if (!text) return;
-  $("send").disabled = true;
-  try { await api("/api/ask", {text, budget: Number($("budget").value) || 3}); $("q").value = ""; }
-  catch (e) { $("feed").append(notice(e.message, true)); $("send").disabled = false; }
+  if (busy) { put(notice("Claude is still working on the last question.")); return; }
+  busy = true;
+  try { await api("/api/ask", {text, budget: Number($("budget").value) || 3}); $("q").value = ""; fit(); }
+  catch (e) { put(notice(e.message, true)); busy = false; }
 }
-$("send").onclick = send;
-$("q").addEventListener("keydown", e => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); send(); } });
+$("q").addEventListener("input", fit);
+$("q").addEventListener("keydown", e => {
+  if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); }
+});
 
 let heldShown = "";
 function drawHeld(h) {
@@ -423,24 +517,27 @@ function drawHeld(h) {
     return;
   }
   heldShown = sig; box.textContent = "";
+  for (const id of ["vheld", "wheld", "fheld"]) { const n = $(id); if (n) n.remove(); }
   if (!h) return;
-  const s = step("HELD · reply of " + h.tool + " · Claude has not received this", h.sides);
+  both("held", "HELD · reply of " + h.tool + " · Claude has not received this", h.sides, {cls: "held"});
+  jump("held");
+  const wrap = el("div", "heldbox");
+  wrap.append(el("div", "", "⏸ Reply of " + h.tool + " is held. Claude has not received it. Both sides are in the panels above."));
   const acts = el("div", "acts");
   const go = el("button", "primary", "Release to Claude"), no = el("button", "", "Refuse");
   go.onclick = () => decide(h.id, true); no.onclick = () => decide(h.id, false);
   acts.append(go, no, el("span", "", left(h)));
-  s.append(acts); box.append(s);
-  window.scrollTo(0, document.body.scrollHeight);
+  wrap.append(acts); box.append(wrap);
 }
 function left(h) {
   const s = Math.max(0, Math.round(h.limit - h.waited));
-  return "Select a name on the right to hide it first. Refused by itself in " + s + " s.";
+  return "Select a name in the right panel to hide it first. Refused by itself in " + s + " s.";
 }
 async function decide(id, send) {
-  try { await api("/api/release", {id, send}); } catch (e) { $("feed").append(notice(e.message, true)); }
+  try { await api("/api/release", {id, send}); } catch (e) { put(notice(e.message, true)); }
 }
 $("hold").onchange = async e => {
-  try { await api("/api/hold", {on: e.target.checked}); } catch (err) { e.target.checked = !e.target.checked; $("feed").append(notice(err.message, true)); }
+  try { await api("/api/hold", {on: e.target.checked}); } catch (err) { e.target.checked = !e.target.checked; put(notice(err.message, true)); }
 };
 
 async function poll() {
@@ -449,12 +546,12 @@ async function poll() {
     const r = await api("/api/events?since=" + seen);
     $("hold").checked = !!r.hold;
     drawHeld(r.held);
-    const atEnd = window.innerHeight + window.scrollY >= document.body.scrollHeight - 120;
     for (const ev of r.events) { draw(ev); seen = Math.max(seen, ev.seq); }
-    $("working").classList.toggle("hide", !r.busy);
-    $("send").disabled = r.busy;
+    busy = !!r.busy;
+    const w = $("working");
+    w.classList.toggle("hide", !busy);
+    if (busy) w.textContent = "✻ Working… (" + Math.max(0, Math.round((Date.now() - askedAt) / 1000)) + " s)";
     $("cost").textContent = "$" + Number(r.cost || 0).toFixed(2) + " this case";
-    if (r.events.length && atEnd) window.scrollTo(0, document.body.scrollHeight);
   } catch (e) {}
   setTimeout(poll, 700);
 }

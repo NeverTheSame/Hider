@@ -132,6 +132,34 @@ def reveal(text: str, mapping: dict[str, str],
     return out
 
 
+def mask_question(text: str, mapping: dict[str, str], masking: dict[str, str]) -> tuple[str, int]:
+    """A question with every value the case holds replaced by the label the
+    bridge issued for it. The page mints no label of its own: a word that
+    only stands inside a held value is left as written, because a label the
+    bridge never issued is refused as unknown the moment the session uses it."""
+    masked, _extra, hidden = research.mask_prompt(
+        text, masking, None, "\n".join([*mapping, *masking.values()]))
+    return masked, hidden
+
+
+def name_parts(text: str, masking: dict[str, str], seeded: list[str]) -> list[str]:
+    """Words of a question that are one word of a seeded name (the customer,
+    a name the engineer added) and are not a value the case already holds:
+    longest first, ordinary words left out. A word that only stands inside
+    a learnt name (a job, a service) is not one of these: it is left as
+    written, and the grammar decides what a phrase may hold."""
+    known = {v.strip().casefold() for v in masking.values()}
+    out: list[str] = []
+    for w in sorted(set(research._WORDS.findall(research._outside_labels(text))),
+                    key=lambda w: (-len(w), w)):
+        if (len(w) < 3 or w.isdigit() or research._is_common(w.lower()) or w.casefold() in known
+                or w.casefold() in {x.casefold() for x in out}):
+            continue
+        if any(research._has_word(v, w) for v in seeded):
+            out.append(w)
+    return out
+
+
 def _result_text(content: Any) -> str:
     """The text of a tool result in Claude Code's stream: a string, or a
     list of content blocks."""
@@ -258,6 +286,8 @@ class Case:
         self.launch = launch
         self.session_json = session_json
         self.conversation = str(uuid.uuid4())
+        self.where: str | None = None     # the cluster, as the session knows it
+        self.many_clusters = False
         self.asked = 0
         self.busy = False
         self.cost = 0.0
@@ -494,6 +524,8 @@ class App:
             self.case = Case(name, opened, launch, session_json)
             names = esalias.Translator.of(self.config)
             where = names.cluster_out(self.cluster) if names and self.cluster else self.cluster
+            self.case.where = where
+            self.case.many_clusters = len(self.config.clusters) > 1
             self.case.add({"kind": "opened", "case": name, "mode": self.mode, "where": where,
                            "seeded": [{"label": lab, "type": typ, "value": val}
                                       for (lab, typ), val in zip(self.case.seeded, terms)]})
@@ -520,10 +552,26 @@ class App:
                 case.add({"kind": "refused", "text": text, "reasons": findings})
                 case.busy = False
                 return
-            masked, _extra, hidden = research.mask_prompt(text, masking, None, "\n".join(mapping))
+            parts = name_parts(mask_question(text, mapping, masking)[0], masking,
+                               [masking[lab] for lab, _typ in case.seeded if lab in masking])
+            if parts:
+                # a word of the customer's own name, typed alone: the bridge
+                # gives it a label of its own (the human step, es-seed), so
+                # the session can use that label and never reads the word
+                seeded = self.client(60).call("seed_case", case=case.name, terms=parts)["seeded"]
+                labels = [r.get("label") if isinstance(r, dict) else r[0] for r in seeded]
+                case.add({"kind": "hidden", "value": ", ".join(parts), "labels": labels,
+                          "seen_before": 0, "from_question": True})
+                mapping = case.mapping()
+                masking = esmcp._read_mapping(case.session_json, for_masking=True)
+            masked, hidden = mask_question(text, mapping, masking)
         except Exception:
             case.busy = False
             raise
+        if not case.asked and case.many_clusters and case.where:
+            # the site map lists every cluster; only this one is signed in
+            masked = (f"(This case runs on cluster {case.where}. Use cluster {case.where} "
+                      f"in every tool call.)\n\n{masked}")
         names = esalias.Translator.of(self.config)
         case.add({"kind": "ask", "text": masked, "sides": reveal(masked, mapping, names, prose=True),
                   "hidden": hidden})

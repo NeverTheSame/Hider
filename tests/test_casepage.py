@@ -312,3 +312,37 @@ def test_the_settings_form_never_replaces_a_site_map_written_into_the_local_file
         localcfg.settings.cache_clear()
         profiles.active.cache_clear()
         getattr(elastic.active, "cache_clear", lambda: None)()
+
+
+def test_a_question_never_carries_a_label_the_bridge_did_not_issue(app):
+    """A word that stood inside a held value used to become a label of the
+    page's own (<Term-01>), which the bridge refused as unknown. Now only
+    labels of the case's own table go out, a part of the customer's name is
+    seeded first, and the session is told which cluster the case runs on."""
+    held = {"<Org-01>": "harborridge.onsite.example", "<Job_Name-07>": "Harbor Nightly"}
+    # a whole held value becomes its label; a word inside one stays as written
+    assert casepage.mask_question("why did Harbor Nightly fail", held, held) == (
+        "why did <Job_Name-07> fail", 1)
+    masked, hidden = casepage.mask_question("which Nightly jobs failed", held, held)
+    assert masked == "which Nightly jobs failed" and hidden == 0 and "<Term-" not in masked
+    # one word of a seeded name, typed alone, is found so the bridge can label it
+    seeded = [held["<Org-01>"]]
+    assert casepage.name_parts("errors for harborridge today", held, seeded) == ["harborridge"]
+    assert casepage.name_parts("errors for the seeded tenant today", held, seeded) == []
+    assert casepage.name_parts("errors for Nightly jobs", held, seeded) == []
+
+    app.start_demo()
+    tenant = next(t.name for t in app.demo.fixture.tenants if " " in t.name)
+    part = tenant.split()[0]
+    app.open_case("case-part", tenant, [], accept=True)
+    app.case.many_clusters = True       # as on a site map with several clusters
+    app.ask(f"Which errors does {part} have?")
+    _wait(app)
+    ask = next(e for e in app.case.events if e["kind"] == "ask")
+    assert part not in ask["text"] and "<Term-" not in ask["text"] and part in _right(ask)
+    labels = set(app.case.mapping())
+    import re
+    assert set(re.findall(r"<[A-Za-z_]+-\d+>", ask["text"])) <= labels
+    assert ask["text"].startswith("(This case runs on cluster c1. Use cluster c1 in every tool call.)")
+    sent = json.loads(app.argv_log.read_text().splitlines()[0])
+    assert part not in sent[sent.index("-p") + 1]
