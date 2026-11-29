@@ -282,3 +282,33 @@ def test_a_line_of_the_stream_that_is_not_a_step_is_nothing():
     # a label inside a longer token is not that label
     sides = casepage.reveal("node-01 and node-011", {"node-01": "ctr-amer-042"})
     assert sides == [{"l": "node-01", "v": "ctr-amer-042", "k": "name"}, {"t": " and node-011"}]
+
+
+def test_the_settings_form_never_replaces_a_site_map_written_into_the_local_file(tmp_path, monkeypatch):
+    from hider import elastic, localcfg, profiles
+    example = Path(__file__).resolve().parent.parent / "templates" / "elastic.example.json"
+    local = tmp_path / "hider.local.json"
+    monkeypatch.setenv(localcfg.ENV, str(local))
+    monkeypatch.delenv(elastic.ENV, raising=False)
+    monkeypatch.delenv("HIDER_PROFILE", raising=False)
+    page = casepage.App()
+    try:
+        # an inline site map is somebody's work: the form refuses, the file is untouched
+        inline = {"elastic": json.loads(example.read_text(encoding="utf-8")), "other": 1}
+        local.write_text(json.dumps(inline), encoding="utf-8")
+        before = local.read_bytes()
+        with pytest.raises(elastic.Refused) as refused:
+            page.save_settings(str(example), "")
+        assert "already holds a site map" in refused.value.message
+        assert local.read_bytes() == before
+
+        # with no site map there, the path is saved and everything else kept
+        local.write_text(json.dumps({"other": 1}), encoding="utf-8")
+        page.save_settings(str(example), "")
+        saved = json.loads(local.read_text(encoding="utf-8"))
+        assert saved == {"other": 1, "elastic": str(example)}
+        assert stat.S_IMODE(local.stat().st_mode) == 0o600
+    finally:
+        localcfg.settings.cache_clear()
+        profiles.active.cache_clear()
+        getattr(elastic.active, "cache_clear", lambda: None)()

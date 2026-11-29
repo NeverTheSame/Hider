@@ -344,6 +344,12 @@ class App:
                 raise elastic.Refused("bad_request", f"the profile does not load: {e}") from e
         target = Path(os.environ.get(localcfg.ENV) or localcfg.DEFAULT).expanduser()
         current = json.loads(target.read_text(encoding="utf-8")) if target.is_file() else {}
+        if "elastic" in new and isinstance(current.get("elastic"), dict):
+            # a site map written into the file itself is somebody's work; a
+            # path typed into a page never replaces it
+            raise elastic.Refused(
+                "bad_request", "hider.local.json already holds a site map of its own; this page "
+                "does not replace it. Start the page with HIDER_ELASTIC set to the other file")
         current.update(new)
         fd = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
         with os.fdopen(fd, "w", encoding="utf-8") as f:
