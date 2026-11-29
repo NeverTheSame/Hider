@@ -2040,6 +2040,11 @@ GROUP_SPAN_TTL_S = 3600.0
 #: what es-seed adds while a session runs
 _MAX_SEEDS = 40
 
+#: How long a held reply waits for the engineer. Under the shortest tool
+#: wait a session is launched with (``esmcp.tool_wait_ms``: five search
+#: limits plus two minutes), so the wait ends before Claude Code gives up.
+HOLD_TIMEOUT_S = 180.0
+
 
 def site_profile_state() -> dict:
     """Whether this process holds a site profile, as counts only.
@@ -2169,6 +2174,8 @@ class Broker:
         #: re-entrancy guard: the idle hook pumps one vocabulary step, and
         #: nothing it causes may pump another
         self._idling = False
+        #: held replies so far: the id a release must name
+        self._hold_n = 0
 
     def _search_idle(self, seconds: float) -> None:
         """What a session does between polls instead of sleeping: keep
@@ -2235,6 +2242,82 @@ class Broker:
             except OSError:
                 pass
 
+    def _hold_reply(self, case: Any, tool: str, payload: dict) -> tuple[bool, dict]:
+        """Keep one reply back until the engineer releases or refuses it
+        (``Case.gate``, set by ``hold_case``). Returns (release, payload).
+
+        The tool call that made the reply is still running on this one
+        thread, so the wait serves the private socket itself: ``held``
+        (what waits), ``release`` (the decision), ``seed_case`` (a name the
+        engineer hides while looking, applied to the waiting reply before
+        it goes), ``hold_case`` (switching the hold off releases), ping and
+        stop. Anything else is told ``busy``. No decision within
+        :data:`HOLD_TIMEOUT_S` is a refusal: a reply nobody looked at is
+        not released by default. Outside ``serve`` there is nobody to ask
+        and the reply goes on."""
+        from . import esmcp
+
+        srv = self._srv
+        if srv is None:
+            return True, payload
+        self._hold_n += 1
+        case.held = {"id": self._hold_n, "tool": tool, "payload": payload,
+                     "since": round(time.time(), 3)}
+        deadline = time.monotonic() + HOLD_TIMEOUT_S
+        decision: bool | None = None
+        try:
+            while decision is None and not self.stopping and time.monotonic() < deadline:
+                if not self._idling:
+                    self._idling = True
+                    try:
+                        self.pump_vocabulary()   # a long look must not starve the cover
+                    finally:
+                        self._idling = False
+                try:
+                    srv.settimeout(0.2)
+                    conn, _ = srv.accept()
+                except (socket.timeout, TimeoutError, BlockingIOError):
+                    continue
+                except OSError:
+                    break
+                with conn:
+                    conn.settimeout(5.0)
+                    try:
+                        req = _recv(conn, _MAX_REQUEST)
+                    except (ValueError, OSError):
+                        req = None
+                    op = req.get("op") if isinstance(req, dict) else None
+                    mine = isinstance(req, dict) and req.get("case") == case.name
+                    if op in ("ping", "stop", "held"):
+                        reply = self.handle(req)
+                    elif op == "release" and mine and req.get("id") == case.held["id"]:
+                        decision = bool(req.get("send"))
+                        reply = {"ok": True, "released": decision}
+                    elif op == "seed_case" and mine:
+                        reply = self.handle(req)
+                        if reply.get("ok"):
+                            case.held["payload"] = esmcp.hide_in(case.scrubber, case.held["payload"])
+                    elif op == "hold_case" and mine:
+                        reply = self.handle(req)
+                        if not case.hold:
+                            decision = True
+                    elif req is None:
+                        reply = _fail("bad_request", "malformed request")
+                    else:
+                        reply = _fail("busy", "a reply is waiting for the engineer's release; "
+                                              "try again when it has gone")
+                    try:
+                        _send(conn, reply)
+                    except OSError:
+                        pass
+            return bool(decision), case.held["payload"]
+        finally:
+            case.held = None
+            try:
+                srv.settimeout(1.0)
+            except OSError:
+                pass
+
     def open(self) -> None:
         """Start the browser before listening, so a broken setup fails at
         startup instead of on the first login."""
@@ -2285,6 +2368,28 @@ class Broker:
                         self.config, n, self.vocabulary, search, now=clock(),
                         tier2=req.get("tier2", "none"), show_values=show_values)
                 return {"ok": True, "preflight": reports}
+            if op == "hold_case":
+                # the engineer's hold switch, by the case's name over this
+                # 0600 socket: on, every reply of that case waits for them
+                case = self.cases.by_name(req.get("case"))
+                if case is None:
+                    return _fail("no_case", "no open case has that name")
+                case.hold = bool(req.get("on"))
+                case.gate = self._hold_reply
+                return {"ok": True, "hold": case.hold}
+            if op == "held":
+                # what waits, as the session would receive it: scrubbed, in
+                # aliases. For the engineer's page, which shows it beside
+                # the real values it already holds
+                case = self.cases.by_name(req.get("case"))
+                held = case.held if case is not None else None
+                return {"ok": True, "hold": bool(case and case.hold),
+                        "held": None if held is None else {
+                            "id": held["id"], "tool": held["tool"], "since": held["since"],
+                            "text": json.dumps(held["payload"], ensure_ascii=False, sort_keys=True)}}
+            if op == "release":
+                # outside a wait there is nothing to release
+                return _fail("bad_request", "no reply of that case is waiting")
             if op == "seed_case":
                 # the human adding a name to an open case, by the case's
                 # name over this 0600 socket: no token, no tool, no value in

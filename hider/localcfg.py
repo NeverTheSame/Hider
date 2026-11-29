@@ -17,6 +17,9 @@ customer content, so the path rule leaves them readable (``hider/paths.py``).
 object itself, or a path to a file holding it. Index and field names describe
 the estate, which is why they are here and not in ``templates/``.
 
+``profile`` is the path of the site profile (``hider/profiles.py``), used
+when ``HIDER_PROFILE`` is not set, so a machine set up once needs no export.
+
 A malformed file is a startup error, never a silent skip.
 """
 
@@ -30,7 +33,7 @@ from pathlib import Path
 ENV = "HIDER_LOCAL"
 DEFAULT = Path(__file__).resolve().parent.parent / "hider.local.json"
 _KEYS = {"portal_url": str, "vendor_suffixes": list, "vendor_hosts": list,
-         "elastic": (dict, str), "path_structure": list}
+         "elastic": (dict, str), "path_structure": list, "profile": str}
 
 
 @lru_cache(maxsize=1)

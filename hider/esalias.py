@@ -280,6 +280,14 @@ class Translator:
 
     # -- for the engineer --------------------------------------------------
 
+    def aliases(self) -> list[tuple[str, str, str]]:
+        """Every ``(kind, alias, real name)`` of the site map. For a page
+        the engineer reads; never sent to a session."""
+        return [(kind, alias, real)
+                for kind, table in (("cluster", self._cluster_in), ("index", self._index_in),
+                                    ("field", self._field_in))
+                for alias, real in sorted(table.items())]
+
     def legend(self, text: str) -> list[tuple[str, str, str]]:
         """``(kind, alias, real name)`` for every alias that stands in
         ``text`` as a whole word: what the engineer needs beside an answer

@@ -183,3 +183,47 @@ names, an index pattern and five field paths that way.
 - es-login prints a `NAMES` line from the bridge: aliases on or off, and
   how many names of each kind are aliased or shown as written.
 
+## The case page
+
+`python -m hider case` opens one page on this machine that runs a case and
+shows it from both sides while it happens.
+
+- **Left, what Claude sees and does:** the question as it was sent, each
+  tool call with the arguments it typed, each reply it received, its answer.
+- **Right, what Hider knows:** the same text with the real value behind
+  each label and the real name behind each alias, highlighted in place.
+  A value Hider did not hide looks the same on both sides; that is what
+  the person watching looks for.
+
+Starting a case takes no flags and no file reading. The page lists the
+clusters of the site map, starts the sign-in (the Kibana window opens as
+with `es-login`), shows the names being read, and finds the customer by a
+search over the tenant names the bridge already read. On a machine that
+has no site map yet, it asks once for the site-map and profile paths and
+saves them in `hider.local.json` (`elastic`, `profile`).
+
+`--demo` runs everything on the synthetic Kibana: invented customers, no
+sign-in, safe to show to anyone.
+
+What the page can do during a case:
+
+- **Follow-ups.** One Claude Code conversation per case. Its file holds
+  what the session saw (labels, aliases) and is deleted when the case
+  closes.
+- **Hide a missed name.** Select it on the right and press "Hide this from
+  now on": the existing seeding step. Replies already sent cannot be taken
+  back, and the page says how many places had it.
+- **Hold each reply.** With the switch on, every reply waits until it is
+  released or refused. A name hidden while a reply waits is hidden in that
+  reply before it goes. A reply nobody decides on is refused after three
+  minutes. The site map (`es_schema`) is not held: it carries no log data.
+- **Save this case.** Writes both sides, real values included, to a
+  private file under `out/cases/`. Nothing is written unless asked.
+
+How it is built, in one paragraph: the page server is a client of the
+bridge, exactly as `es-research` is. It opens the case over the bridge's
+socket, launches Claude Code with the same restricted argument list, and
+reads Claude Code's own stream of steps. It makes the right-hand side
+itself, from the case's label table and the aliases. A raw reply never
+leaves the bridge, and nothing shown on the page is sent to the session.
+

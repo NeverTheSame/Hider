@@ -188,6 +188,12 @@ class Case:
     #: labels the human added since the last tool result, handed to Claude
     #: in the next one (label and type only)
     pending_seeds: list[str] = field(default_factory=list)
+    #: the engineer's hold switch (the case page): with it on, a reply waits
+    #: at ``gate`` until they release or refuse it. ``held`` is that reply
+    #: while it waits, as the session would receive it.
+    hold: bool = False
+    gate: Any = None
+    held: dict | None = None
 
     def save(self) -> None:
         self.scrubber.save_session(self.directory)
@@ -270,6 +276,9 @@ class CaseBook:
             out.append(r)
         case.save()
         return out
+
+    def by_name(self, name: Any) -> Case | None:
+        return next((c for c in self._by_digest.values() if c.name == name), None)
 
     def by_token(self, token: str) -> Case | None:
         return self._by_digest.get(_digest(token)) if isinstance(token, str) else None
@@ -585,6 +594,16 @@ def call_tool(config: elastic.ElasticConfig, case: Case, name: str, args: Any) -
             # a name the alias map cannot place is a real name; nothing of
             # the reply goes out
             return _refusal("bridge_error", _BRIDGE_ERROR)
+    if case.hold and case.gate is not None:
+        # the engineer asked to see every reply first: it waits here, in
+        # the form the session would get, until they release or refuse it.
+        # A name they hide while it waits is hidden in it before it goes.
+        try:
+            release, payload = case.gate(case, name, payload)
+        except Exception:
+            return _refusal("bridge_error", _BRIDGE_ERROR)
+        if not release:
+            return _refusal("withheld", WITHHELD)
     if case.pending_seeds:
         # how Claude learns a name was added while it worked: the label
         # and its type, once, in the next result that reaches it
@@ -592,6 +611,23 @@ def call_tool(config: elastic.ElasticConfig, case: Case, name: str, args: Any) -
             {"label": lab, "type": case.scrubber.types.get(lab, "")} for lab in case.pending_seeds]
         case.pending_seeds.clear()
     return _text_result(payload)
+
+
+#: what the session is told when the engineer does not release a reply
+WITHHELD = ("the engineer reviewing this case did not release this result. Do not send the "
+            "same query again; ask a narrower question, or say what you could not see")
+
+
+def hide_in(scrubber: elastic.EsScrubber, node: Any) -> Any:
+    """A held reply after the engineer hid a name: every string in it with
+    the case's known values replaced again. Only ever hides more."""
+    if isinstance(node, dict):
+        return {k: hide_in(scrubber, v) for k, v in node.items()}
+    if isinstance(node, list):
+        return [hide_in(scrubber, v) for v in node]
+    if isinstance(node, str) and node not in scrubber.mapping:
+        return scrubber._substitute(node)
+    return node
 
 
 # ---------------------------------------------------------------------------
@@ -845,13 +881,28 @@ def claude_env(base: dict[str, str] | None = None, *,
 
 
 def claude_argv(mcp_config: Path, prompt: str | None = None, *, model: str | None = None,
-                max_budget_usd: float | None = None, settings: Path | None = None) -> list[str]:
+                max_budget_usd: float | None = None, settings: Path | None = None,
+                stream: bool = False, session_id: str | None = None,
+                resume: str | None = None) -> list[str]:
     """``claude`` with no built-in tool at all, only this server's tools,
     no other MCP server, restricted. The token is in ``mcp_config`` (0600),
     never on the command line where ``ps`` would show it. ``settings`` is
     the prompt-check hook; ``--restricted`` still applies ``--settings``."""
     cmd = ["claude"]
-    if prompt is not None:
+    if prompt is not None and stream:
+        # the case page: every step as a line of JSON while it happens, and
+        # one conversation per case (the first question names the session,
+        # a follow-up resumes it). The conversation file Claude Code keeps
+        # for that holds what the session saw, labels and aliases only; the
+        # page deletes it when the case closes.
+        cmd += ["-p", prompt, "--output-format", "stream-json", "--verbose"]
+        if resume is not None:
+            cmd += ["--resume", resume]
+        elif session_id is not None:
+            cmd += ["--session-id", session_id]
+        if max_budget_usd is not None:
+            cmd += ["--max-budget-usd", f"{max_budget_usd:g}"]
+    elif prompt is not None:
         cmd += ["-p", prompt, "--output-format", "json", "--no-session-persistence"]
         if max_budget_usd is not None:
             cmd += ["--max-budget-usd", f"{max_budget_usd:g}"]

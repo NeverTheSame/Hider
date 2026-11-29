@@ -165,12 +165,18 @@ def load(path: str | Path) -> SiteProfile:
 
 @lru_cache(maxsize=1)
 def active() -> SiteProfile | None:
-    """The profile named by ``HIDER_PROFILE``, or None.
+    """The profile named by ``HIDER_PROFILE``, else by ``profile`` in
+    ``hider.local.json``, or None.
 
     Cached, because it is consulted every time a registry is built. Call
     ``active.cache_clear()`` in tests that change the environment.
     """
     path = os.environ.get(ENV_PROFILE)
+    if not path:
+        # the machine's own settings file may name it, so a bridge started
+        # from a page or a plain shell loads the same profile with no export
+        from . import localcfg
+        path = localcfg.settings().get("profile")
     if not path:
         return None
     return load(path)

@@ -497,6 +497,12 @@ def _profile_line(state: object, shell_sets_it: bool) -> str | None:
                if shell_sets_it else ""))
 
 
+def _cmd_case(args: argparse.Namespace) -> int:
+    from . import casepage
+
+    return casepage.serve(args.port, demo=args.demo, open_browser=not args.no_open)
+
+
 def _cmd_es_login(args: argparse.Namespace) -> int:
     """Sign a cluster in, in the bridge's long-lived Chrome. Starts the
     bridge if it is not running. Prints cluster names, never Kibana URLs."""
@@ -1480,6 +1486,15 @@ def main(argv: list[str] | None = None) -> int:
                          "as es_aggregate does. For replaying what a session asked")
     sm.add_argument("--log", help="append a decision-log row to this JSONL file")
     sm.set_defaults(fn=_cmd_es_smoke)
+
+    cp = sub.add_parser("case", help="the case page on this machine: start a case, ask Claude "
+                                     "Code, and watch both sides live - what the session sees "
+                                     "and does, and the real value Hider holds behind each label")
+    cp.add_argument("--port", type=int, default=8791)
+    cp.add_argument("--demo", action="store_true",
+                    help="start on the synthetic cluster: invented customers, no sign-in")
+    cp.add_argument("--no-open", action="store_true", help="do not open the browser")
+    cp.set_defaults(fn=_cmd_case)
 
     lg = sub.add_parser("es-login", help="sign a cluster in, in the bridge's long-lived Chrome "
                                          "(starts the bridge if needed)")
