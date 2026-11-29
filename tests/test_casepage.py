@@ -111,6 +111,9 @@ def test_a_case_is_shown_from_both_sides_and_the_session_sees_only_one(app, tmp_
     assert app.tenants("x") == []
     app.open_case("case-1", tenant, [], accept=True)
     assert app.case.events[0]["seeded"][0]["value"] == tenant
+    # the opened case names the cluster as the session knows it, so the page
+    # can offer ready questions that never spell a real name
+    assert app.case.events[0]["where"] == "c1" != app.cluster
 
     app.ask(f"How many documents does {tenant} have?")
     _wait(app)

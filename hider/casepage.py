@@ -486,7 +486,9 @@ class App:
             launch = esmcp.prepare_launch(opened["url"], opened["token"], config=self.config,
                                           session_json=session_json)
             self.case = Case(name, opened, launch, session_json)
-            self.case.add({"kind": "opened", "case": name, "mode": self.mode,
+            names = esalias.Translator.of(self.config)
+            where = names.cluster_out(self.cluster) if names and self.cluster else self.cluster
+            self.case.add({"kind": "opened", "case": name, "mode": self.mode, "where": where,
                            "seeded": [{"label": lab, "type": typ, "value": val}
                                       for (lab, typ), val in zip(self.case.seeded, terms)]})
             return {"case": name}

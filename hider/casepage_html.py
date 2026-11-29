@@ -85,6 +85,11 @@ main { max-width: 1500px; margin: 0 auto; padding: 16px; }
 .wide { grid-column: 1 / -1; }
 .msg { border-radius: 8px; padding: 8px 12px; font-size: 13.5px; background: var(--warn-bg); white-space: pre-wrap; }
 .msg.bad { border: 1px solid var(--bad); }
+.guide { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin-bottom: 10px; font-size: 14px; }
+.guide h3 { margin: 0 0 8px; font-size: 15px; }
+.guide ol { margin: 0 0 10px; padding-left: 20px; }
+.guide li { margin: 3px 0; }
+.guide .ex { display: block; width: 100%; text-align: left; margin: 6px 0 0; padding: 8px 10px; font-size: 13.5px; white-space: normal; }
 .more { font-size: 12px; color: var(--muted); cursor: pointer; margin: 2px 0 0 2px; }
 .ask { position: sticky; bottom: 0; background: var(--bg); padding: 10px 0 14px; }
 .ask .row textarea { min-height: 46px; resize: vertical; }
@@ -246,12 +251,41 @@ function notice(text, bad) {
   const wrap = el("div", "step"); wrap.append(el("div", "msg" + (bad ? " bad" : ""), text)); return wrap;
 }
 
+/* What to do with an open case, shown until the first question. An example
+   fills the box and sends nothing. */
+function guide(ev) {
+  const g = el("div", "guide"); g.id = "guide";
+  g.append(el("h3", "", "What to do now"));
+  const ol = el("ol");
+  for (const t of [
+    "Type a question in the box below and press Ask, or click an example to fill the box.",
+    "Each step Claude takes then appears here in two columns: on the left what Claude sees, on the right the same step with the real names put back, highlighted.",
+    "A name on the right that Claude should not have seen? Select it there and press \"Hide this from now on\".",
+    "Call the customer \"the seeded tenant\". Claude knows it only as " + ((ev.seeded[0] || {}).label || "a label") + ".",
+  ]) ol.append(el("li", "", t));
+  g.append(ol);
+  const on = ev.mode === "real" && ev.where ? " Work on cluster " + ev.where + "." : "";
+  for (const q of [
+    "Find the main error kinds for the seeded tenant in the last 3 days, how many documents each has and when each started. Then give the most likely cause." + on,
+    "Which jobs of the seeded tenant failed in the last 7 days, and with which errors?" + on,
+    "Fetch the five newest error documents for the seeded tenant and quote the most informative message exactly as shown to you." + on,
+  ]) {
+    const b = el("button", "ex", q);
+    b.onclick = () => { $("q").value = q; $("q").focus(); };
+    g.append(b);
+  }
+  g.append(el("div", "hint", "One question takes one to eight minutes and costs about $0.30 to $1 of Claude usage."));
+  return g;
+}
+
 function draw(ev) {
   const f = $("feed");
   if (ev.kind === "opened") {
     const lines = ev.seeded.map(s => s.value + "  →  Claude sees " + s.label);
     f.append(notice("Case opened. Hidden from the start:\n" + lines.join("\n")));
+    f.append(guide(ev));
   } else if (ev.kind === "ask") {
+    const g = $("guide"); if (g) g.remove();
     f.append(step("You asked", ev.sides, {text: true, extra: ev.hidden ? "names in your question were replaced before sending" : ""}));
   } else if (ev.kind === "say") {
     f.append(step("Claude says", ev.sides, {text: true}));
