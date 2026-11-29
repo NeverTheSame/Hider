@@ -166,6 +166,7 @@ main { max-width: 1500px; margin: 0 auto; padding: 16px; }
   <div id="held"></div>
   <div class="ask">
     <div class="working"><label title="With this on, every reply waits here until you release or refuse it. Claude sees nothing until you decide."><input type="checkbox" id="hold" style="width:auto"> Hold each reply until I release it</label>
+      &middot; <label title="Claude Code stops a question when it has spent this much">limit per question $ <input type="number" id="budget" value="3" min="0.1" max="50" step="0.5" style="width:70px;padding:2px 6px"></label>
       <span id="working" class="hide"> &middot; Claude is working&hellip;</span></div>
     <div class="row">
       <textarea id="q" placeholder="Ask about this case. Say 'the seeded tenant' rather than the customer's name."></textarea>
@@ -373,7 +374,7 @@ async function send() {
   const text = $("q").value.trim();
   if (!text) return;
   $("send").disabled = true;
-  try { await api("/api/ask", {text}); $("q").value = ""; }
+  try { await api("/api/ask", {text, budget: Number($("budget").value) || 3}); $("q").value = ""; }
   catch (e) { $("feed").append(notice(e.message, true)); $("send").disabled = false; }
 }
 $("send").onclick = send;
