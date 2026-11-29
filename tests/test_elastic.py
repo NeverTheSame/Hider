@@ -931,6 +931,29 @@ def test_a_short_or_ordinary_name_found_in_text_is_masked_there_and_spreads_nowh
     assert later.startswith("EWS is blocked by policy at <Org-")
 
 
+def test_the_classifier_claims_nothing_inside_the_call_of_a_stack_frame():
+    """On a real cluster tier 2 took a parameter type in a frame for an
+    organisation; 0 of the 23 names it found in text in that case were a
+    customer's. Tier 1 and the text after the call are not touched."""
+    s = _session("classifier")
+    frames = [
+        "   at System.Net.Http.HttpClient.SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)",
+        "   at Polly.Retry.AsyncRetryEngine.ImplementationAsync[TResult](Func`3 action, Context context, CancellationToken cancellationToken)",
+        "   at Tailspin.Console.Sync.<>c__DisplayClass4_0.<RunAsync>b__0(ResilienceContext context, StatsReporter statsReporter)",
+        "\tat com.tailspin.sync.Worker.run(Worker.java:120)",
+    ]
+    for line in frames:
+        assert s._scrub_text(line) == line
+    assert not any(v in ("cancellationtoken", "resiliencecontext") for v in s.known)
+    # a shaped value in a frame is still tier 1's, and the path after the call is still read
+    out = s._scrub_text("   at Tailspin.Sync.Run(String user = lena.moreau@fabrikam.com) in "
+                        "C:\\Users\\lena.moreau\\src\\Sync.cs:line 12")
+    assert "lena.moreau" not in out and "fabrikam.com" not in out
+    # outside a frame the classifier works as before
+    line = "Backup for Harbor Ridge Holdings was cancelled by the operator"
+    assert s._scrub_text(line) == _session("classifier")._scrub_text(line)
+
+
 # -- job names with no marker: the case's job-name vocabulary ------------------
 #
 # "Harbour Nightly finished with warnings": no "job" in front, so _JOB_REF

@@ -1260,6 +1260,11 @@ _JOB_KEY_WORDS = frozenset({
 })
 _KEY_FOLLOWS = re.compile(r"[ ]{0,2}[:=]")
 
+#: The call of a stack-frame line, from ``at`` to the bracket that closes
+#: its parameter list: .NET (generics, nested types, compiler-made names)
+#: and Java alike.
+_STACK_FRAME_CALL = re.compile(r"^\s*at\s+[A-Za-z_<][\w.`<>\[\],+$|-]*\(.*\)")
+
 
 class EsScrubber(jsonscrub.JsonScrubber):
     """A case-scoped scrubber for Kibana async-search responses.
@@ -1548,6 +1553,23 @@ class EsScrubber(jsonscrub.JsonScrubber):
                     continue
                 self.label_for(self._job_rule, m.group(1))
         return super()._scrub_text(text, shaped_only=shaped_only)
+
+    def _detect(self, line: str, shaped_only: bool) -> tuple[list, bool]:
+        """Tier 2 claims nothing inside the call of a stack-frame line.
+
+        ``at Ns.Class.Method(Type name, Type name)`` is code: a namespace,
+        a class, a method, and a parameter list of types and parameter
+        names. The classifier took ``CancellationToken`` there for an
+        organisation, and the case then hid the word in every frame of
+        every later message. Tier 1 is not touched (a site profile still
+        hides a vendor namespace), and neither is what follows the call
+        (``in <path>:line N``)."""
+        found, degraded = super()._detect(line, shaped_only)
+        m = _STACK_FRAME_CALL.match(line)
+        if m is not None:
+            end = m.end()
+            found = [s for s in found if not (s.tier == "tier2" and s.end <= end)]
+        return found, degraded
 
     def _text_name_stays_local(self, etype: str, value: str) -> bool:
         """A name a text tier found (a profile entry, the classifier) that
