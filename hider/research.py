@@ -32,8 +32,9 @@ import time
 from pathlib import Path
 
 from .jsonscrub import _LABEL_RE, _is_common
+from . import resources
 
-OUT = Path(__file__).resolve().parent.parent / "out"
+OUT = resources.OUT
 RUNS = OUT / "json"
 RESEARCH = OUT / "research"
 DATA_NAME = "data.json"  # the run's file name may itself name the customer

@@ -21,8 +21,9 @@ from pathlib import Path
 
 from . import markup
 from .markup import Occurrence
+from . import resources
 
-DEFAULT_TEMPLATES = Path(__file__).resolve().parent.parent / "templates" / "support_bundle.json"
+DEFAULT_TEMPLATES = resources.template("support_bundle.json")
 
 PLACEHOLDER_RE = re.compile(r"\{([A-Z][A-Z0-9_]*)\}")
 

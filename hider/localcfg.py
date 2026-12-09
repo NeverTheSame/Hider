@@ -29,9 +29,10 @@ import json
 import os
 from functools import lru_cache
 from pathlib import Path
+from . import resources
 
 ENV = "HIDER_LOCAL"
-DEFAULT = Path(__file__).resolve().parent.parent / "hider.local.json"
+DEFAULT = resources.HOME / "hider.local.json"
 _KEYS = {"portal_url": str, "vendor_suffixes": list, "vendor_hosts": list,
          "elastic": (dict, str), "path_structure": list, "profile": str}
 

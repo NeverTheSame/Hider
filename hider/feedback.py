@@ -24,8 +24,9 @@ from __future__ import annotations
 import json
 import time
 from pathlib import Path
+from . import resources
 
-OUT = Path(__file__).resolve().parent.parent / "out"
+OUT = resources.OUT
 DEFAULT_PATH = OUT / "feedback.jsonl"
 KINDS = ("missed", "wrong")
 MAX_TEXT = 2000

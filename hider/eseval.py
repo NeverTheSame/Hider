@@ -56,9 +56,10 @@ from pathlib import Path
 from typing import Any, Callable, Iterable
 
 from . import elastic, entities, esquery
+from . import resources
 
-TEMPLATES = Path(__file__).resolve().parent.parent / "templates" / "elastic_fixtures.json"
-OUT = Path(__file__).resolve().parent.parent / "out"
+TEMPLATES = resources.template("elastic_fixtures.json")
+OUT = resources.OUT
 NOW = datetime(2026, 8, 20, 12, 0, 0, tzinfo=timezone.utc)
 REGIONS = ("amer", "emea", "apj", "aus")
 _PLACEHOLDER = re.compile(r"\{([A-Z_]+)\}")

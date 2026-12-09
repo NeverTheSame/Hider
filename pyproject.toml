@@ -1,15 +1,32 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "hider"
-version = "0.2.0"
+# "hider" on PyPI belongs to an unrelated project, so the distribution is
+# published as hider-gateway. The import package and the command stay `hider`.
+name = "hider-gateway"
+dynamic = ["version"]
 description = "Tiered redaction gateway for support log bundles on their way to an LLM provider"
+readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
 license-files = ["LICENSE"]
 authors = [{ name = "Kirill Kuklin" }]
+keywords = ["redaction", "pii", "llm", "gateway", "logs", "presidio", "privacy"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Intended Audience :: System Administrators",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Security",
+    "Topic :: System :: Logging",
+]
 dependencies = [
     "presidio-analyzer>=2.2",
     "presidio-anonymizer>=2.2",
@@ -20,20 +37,37 @@ dependencies = [
 dev = ["pytest>=8"]
 # Tier 2, alternate backend: local pretrained NER over the free-text residue,
 # selected with --tier2 spacy. The default --tier2 classifier backend needs
-# nothing beyond scikit-learn above. See requirements-ner.txt.
-ner = [
-    "spacy>=3.8",
-    "en-core-web-sm @ https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl",
-]
+# nothing beyond scikit-learn above. PyPI refuses direct-URL dependencies, so
+# the model is a separate step: `python -m spacy download en_core_web_sm`
+# (requirements-ner.txt pins the same wheel for a source checkout).
+ner = ["spacy>=3.8"]
 # Tier 3 (an LLM pass over the residue) and the utility eval: provider SDKs,
 # selected with --tier3/--backend openai|anthropic. Cassette replay needs neither.
 llm = ["openai>=1.0", "anthropic>=0.40"]
+# The live Elasticsearch bridge only (hider/esbridge.py): drives the installed
+# Google Chrome through Playwright. The offline core and es-eval need nothing.
+es = ["playwright>=1.45"]
+
+[project.urls]
+Homepage = "https://github.com/NeverTheSame/Hider"
+Source = "https://github.com/NeverTheSame/Hider"
+Issues = "https://github.com/NeverTheSame/Hider/issues"
 
 [project.scripts]
 hider = "hider.cli:main"
 
 [tool.setuptools]
-packages = ["hider"]
+# templates/ holds placeholder skeletons only (no values). A wheel carries it
+# as hider/templates/, which hider/resources.py resolves when not run from a
+# checkout. out/, cassettes/ and tests/ are never part of a distribution.
+packages = ["hider", "hider.templates"]
+package-dir = { "hider" = "hider", "hider.templates" = "templates" }
+
+[tool.setuptools.package-data]
+"hider.templates" = ["*.json"]
+
+[tool.setuptools.dynamic]
+version = { attr = "hider.__version__" }
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

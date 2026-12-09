@@ -8,3 +8,6 @@ profile.json
 *.profile.json
 hider.local.json
 feedback.jsonl
+dist/
+build/
+*.egg-info/
