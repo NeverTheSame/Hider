@@ -1,5 +1,25 @@
 # Hider
 
+**Redact support logs before they reach an LLM, and keep the answers useful.**
+Hider is a tiered redaction layer and an OpenAI-compatible gateway: identifiers
+become stable pseudonyms that keep their shape, credentials are destroyed, and
+the model's answer comes back with the real values put back in.
+
+**Who it is for:** support engineers who want to ask a model about a log
+bundle, platform and security teams who need a fail-closed gateway in the
+request path, and anyone who wants redaction numbers they can reproduce.
+
+```
+in:  WARN sync failed for anna.novak@contoso.com from 10.20.30.40, tenant contoso.sharepoint.com, ticket opened by Maria Lopez
+out: WARN sync failed for user-01@tenant-01.example from 203.0.113.2, tenant https://tenant-01.sharepoint.example/spaces/Space-01, ticket opened by <Person-01>
+```
+
+99.76% recall on shaped identifiers (stock Presidio patterns: 17.32%), 0.0%
+false redactions on 1,000 clean lines, all on a synthetic corpus; see
+[Measured](#measured). Start with the [five-minute quickstart](docs/quickstart.md).
+
+---
+
 A tiered redaction layer for log bundles on their way to a third-party LLM
 provider, and the gateway that enforces it in the request path. Detectors are
 chosen per data class on cost, latency and accuracy grounds: high-volume
