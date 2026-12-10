@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hider: redact support logs before they reach an LLM</title>
+<meta name="description" content="A tiered redaction gateway for support log bundles on their way to an LLM provider. Shape-preserving pseudonyms, destroyed credentials, measured recall.">
+<style>
+  :root { --fg:#1b1f24; --mute:#57606a; --line:#d0d7de; --bg:#ffffff; --code:#f6f8fa; --accent:#0b5cad; }
+  @media (prefers-color-scheme: dark) {
+    :root { --fg:#e6edf3; --mute:#9aa4af; --line:#30363d; --bg:#0d1117; --code:#161b22; --accent:#58a6ff; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; font:16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; color:var(--fg); background:var(--bg); }
+  main { max-width: 860px; margin: 0 auto; padding: 48px 20px 64px; }
+  h1 { font-size: 2.1rem; line-height:1.2; margin: 0 0 12px; }
+  h2 { font-size: 1.3rem; margin: 40px 0 12px; border-bottom:1px solid var(--line); padding-bottom:6px; }
+  p.lede { font-size: 1.15rem; color: var(--mute); margin: 0 0 24px; }
+  a { color: var(--accent); }
+  pre, code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .9rem; }
+  pre { background: var(--code); border:1px solid var(--line); border-radius:6px; padding:12px 14px; overflow-x:auto; white-space:pre-wrap; word-break:break-word; }
+  .label { color: var(--mute); font-size:.8rem; text-transform:uppercase; letter-spacing:.04em; margin: 14px 0 4px; }
+  .cta a { display:inline-block; margin: 0 10px 10px 0; padding: 9px 16px; border:1px solid var(--line); border-radius:6px; text-decoration:none; }
+  .cta a.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  table { border-collapse: collapse; width:100%; }
+  td { border-bottom:1px solid var(--line); padding:8px 6px; vertical-align:top; }
+  td.n { white-space:nowrap; font-weight:600; text-align:right; }
+  ul { padding-left: 1.2rem; }
+  .who { display:grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; }
+  .who div { border:1px solid var(--line); border-radius:6px; padding: 12px 14px; }
+  .who h3 { margin:0 0 6px; font-size:1rem; }
+  footer { color: var(--mute); font-size: .9rem; margin-top: 48px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Hider</h1>
+  <p class="lede">Redact support log bundles before they reach an LLM provider, and keep the answers useful.
+  Identifiers become stable pseudonyms that keep their shape, credentials are destroyed, and an
+  OpenAI-compatible gateway puts the real values back into the answer for the person entitled to see them.</p>
+
+  <div class="cta">
+    <a class="primary" href="https://github.com/NeverTheSame/Hider/blob/main/docs/quickstart.md">Five-minute quickstart</a>
+    <a href="https://github.com/NeverTheSame/Hider">Source on GitHub (MIT)</a>
+    <a href="https://github.com/NeverTheSame/Hider#measured">How it is measured</a>
+  </div>
+
+  <h2>One line, before and after</h2>
+  <div class="label">What the engineer pastes</div>
+  <pre>2026-08-20 09:14:02 WARN sync failed for anna.novak@contoso.com from 10.20.30.40, tenant contoso.sharepoint.com, ticket opened by Maria Lopez</pre>
+  <div class="label">What the provider receives</div>
+  <pre>2026-08-20 09:14:02 WARN sync failed for user-01@tenant-01.example from 203.0.113.2, tenant https://tenant-01.sharepoint.example/spaces/Space-01, ticket opened by &lt;Person-01&gt;</pre>
+  <p>The address still looks like an address and the same value gets the same pseudonym on every line,
+  so the model can still tell that line 4,000 and line 91,000 are about the same user. Output of
+  <code>python -m hider redact</code> on that line, unedited.</p>
+
+  <h2>Who it is for</h2>
+  <div class="who">
+    <div><h3>Support engineers</h3>A 400 MB bundle and a stalled ticket. Ask a model what the logs say without sending session ids, tenant names and bearer tokens with the question.</div>
+    <div><h3>Platform and security teams</h3>Blocking LLM use does not work; people paste anyway. Put a gateway in the request path that fails closed and logs decisions, not data.</div>
+    <div><h3>Privacy and compliance</h3>A layer whose numbers come from a reproducible eval, not a vendor claim: every figure below is a command you can run.</div>
+  </div>
+
+  <h2>How it works</h2>
+  <ul>
+    <li><strong>Tier 1, regex.</strong> Presidio patterns plus custom recognizers for the shapes generic PII tools miss: pod ids, tenant URLs, pre-signed storage URLs, live bearer tokens. Every credential is caught here, deterministically.</li>
+    <li><strong>Tier 2, a classifier trained locally.</strong> Free-text names and organisations, over what tier 1 left. No model download, no network.</li>
+    <li><strong>Tier 3, an optional LLM pass.</strong> Strict JSON, every finding verified as a verbatim quote, off unless you turn it on.</li>
+    <li><strong>Monotonic and fail-closed.</strong> A later tier may only add redactions. A tier that errors refuses the request (503) instead of passing it through.</li>
+  </ul>
+
+  <h2>Measured, on a synthetic corpus</h2>
+  <p>From <code>python -m hider eval</code> on a 5,121-line synthetic bundle with 6,790 planted values across 18 entity types. No real data has ever been in the repository.</p>
+  <table>
+    <tr><td>Recall on shaped identifier types</td><td class="n">99.76%</td></tr>
+    <tr><td>Same corpus, stock Presidio patterns only</td><td class="n">17.32%</td></tr>
+    <tr><td>Recall on free-text names and organisations (tier 2)</td><td class="n">99.65%</td></tr>
+    <tr><td>False-redaction rate on 1,000 known-clean lines</td><td class="n">0.0%</td></tr>
+    <tr><td>Adversarial surprises across 89 hostile placements</td><td class="n">0</td></tr>
+    <tr><td>Answer accuracy lost to redaction (one model, 15 questions)</td><td class="n">none (−6.7 points)</td></tr>
+  </table>
+  <p>The limits are stated with the numbers: the corpus is synthetic, the injection result is one model and five payloads,
+  and the utility result is one model on one 40-line excerpt. The README lists every declared miss.</p>
+
+  <h2>Try it</h2>
+  <pre>git clone https://github.com/NeverTheSame/Hider &amp;&amp; cd Hider
+python3 -m venv .venv &amp;&amp; .venv/bin/pip install -r requirements.txt
+.venv/bin/python -m hider redact your.log
+.venv/bin/python -m hider proxy --upstream https://api.openai.com   # point your client at 127.0.0.1:8787</pre>
+
+  <footer>Hider is MIT licensed. A missed redaction seen on a real bundle stays on your machine: report it with the
+  local web UI's "Report a mistake" form; it reaches the repository only as a synthetic case.</footer>
+</main>
+</body>
+</html>
