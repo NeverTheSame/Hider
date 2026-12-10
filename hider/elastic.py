@@ -68,10 +68,11 @@ from pathlib import Path
 from typing import Any, Callable, Iterable
 
 from . import entities, jsonscrub, localcfg, paths, pipeline, pseudonym
+from . import resources
 
 ENV = "HIDER_ELASTIC"
-EXAMPLE = Path(__file__).resolve().parent.parent / "templates" / "elastic.example.json"
-SESSIONS = Path(__file__).resolve().parent.parent / "out" / "es"
+EXAMPLE = resources.template("elastic.example.json")
+SESSIONS = resources.OUT / "es"
 SESSION_SCHEMA = "hider.es-session.v1"
 
 KINDS = ("keep", "identifier", "text")

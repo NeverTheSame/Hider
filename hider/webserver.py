@@ -28,8 +28,9 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 from . import csvmerge, feedback, jsonscrub, localcfg, research
+from . import resources
 
-OUT = Path(__file__).resolve().parent.parent / "out" / "json"
+OUT = resources.OUT / "json"
 MAX_BYTES = 256 * 1024 * 1024
 _LOCK = threading.Lock()  # one scrub at a time: the classifier is shared
 _JOBS: dict[str, dict] = {}  # Claude Code runs: id -> status / result / error

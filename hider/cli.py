@@ -31,8 +31,9 @@ from . import (
     report,
     sweep,
 )
+from . import resources
 
-OUT = Path(__file__).resolve().parent.parent / "out"
+OUT = resources.OUT
 
 #: How long es-logout keeps asking a busy broker to stop before giving up
 #: and saying so. A page of the vocabulary read is seconds; a minute is

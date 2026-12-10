@@ -1,0 +1,21 @@
+# Only pyproject.toml, README.md, LICENSE, hider/ and templates/ are copied.
+# Everything that can hold real values stays out of the build context too.
+.git
+.venv
+.temp_files
+.wrongstack
+out
+dist
+build
+*.egg-info
+__pycache__
+*.pyc
+cassettes
+tests
+docs
+vault.json
+*.mapping.json
+hider.local.json
+*.profile.json
+profile.json
+feedback.jsonl

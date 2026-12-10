@@ -44,12 +44,13 @@ from urllib.parse import parse_qs, urlparse
 
 from . import elastic, esalias, esbridge, esmcp, espreflight, localcfg, research
 from .casepage_html import PAGE
+from . import resources
 
 DEFAULT_PORT = 8791
 #: per question, unless the page sets another
 DEFAULT_BUDGET_USD = 3.0
 #: where "Save this case" writes; under ``out/``, which is never committed
-SAVED = Path(__file__).resolve().parent.parent / "out" / "cases"
+SAVED = resources.OUT / "cases"
 _TOOL_PREFIX = f"mcp__{esmcp.SERVER_NAME}__"
 _SERVING = ("ready", "stale", "extending")
 _CASE_RE = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
