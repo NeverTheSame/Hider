@@ -11,3 +11,10 @@ feedback.jsonl
 dist/
 build/
 *.egg-info/
+.temp_files/
+acp-sessions/
+
+.wrongstack/
+/.wrongstack/*
+!/.wrongstack/
+!/.wrongstack/project.json
