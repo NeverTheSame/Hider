@@ -80,7 +80,11 @@ committed cassettes.
 
 ## Where next
 
-- [README](../README.md): the design, the measured numbers and the limitations.
+- [README](../README.md): what Hider is, the headline numbers, where everything lives.
+- [docs/design.md](design.md): the tiers, the gateway and the invariants, in full.
+- [docs/measured.md](measured.md): every figure with its caveat.
+- [docs/limitations.md](limitations.md): every declared miss and what it costs.
 - Tier 3 (an optional LLM pass) and the spaCy backend: README, "Run it".
 - JSON exports and the local web UI: `python -m hider serve`.
+- Live Elasticsearch research: [docs/elasticsearch.md](elasticsearch.md).
 - Site-specific patterns: `templates/profile.example.json` and `HIDER_PROFILE`; never in the repository.

@@ -4,7 +4,7 @@ Moved verbatim from `AGENTS.md` ("Known gaps worth knowing before you start"). `
 
 ## Known gaps worth knowing before you start
 
-Listed with owners in the README's Limitations section and in
+Listed with owners in [the Limitations doc](limitations.md) and in
 `adversarial.CASES`. The ones most likely to matter:
 
 - Forward-slash Windows profile paths used to be the one deliberately open

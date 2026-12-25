@@ -23,7 +23,8 @@ real value that leaked, so it is as sensitive as a mapping file and is
 gitignored. Do not paste its contents into an issue, a chat, or a commit.
 
 To get the finding into the project, convert it the way the README's
-"Working from real bundles safely" section describes:
+"Working from real bundles safely" section (now in
+[`docs/design.md`](docs/design.md)) describes:
 
 1. Replace every value in the offending line with a typed placeholder
    (`<<PERSON_NAME>>`, `<<HOSTNAME_FQDN>>`, ...), keeping field names,

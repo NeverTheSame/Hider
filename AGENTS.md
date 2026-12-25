@@ -59,12 +59,12 @@ design conversation, not a code change.
 | A customer path segment missed or a system path over-matched | `recognizers.CustomerPathRecognizer`; structure, system roots and extensions live only in `hider/paths.py` (site additions: `path_structure` in `hider.local.json`); add a `path-*` case to `hider/adversarial.py` or a line to `PATH_LOOKALIKES`, tests in `tests/test_paths.py` | docs/detection-gaps.md |
 | A new entity type | `hider/entities.py` first (the contract), then the recognizer, then `pseudonym._shape` if it needs a shaped label | docs/detection-gaps.md |
 | Free-text names missed | `hider/classifier.py` (training grammar and features). Keep the train/eval vocabulary disjoint; `test_training_vocabulary_is_disjoint_from_the_eval_vocabulary` guards it | docs/detection-gaps.md |
-| Tier 3 prompt or parsing | `hider/llm_tier.py`. Changing the instruction text changes `PROMPT_VERSION`; committed cassettes stop matching and must be re-recorded | README.md |
-| A new LLM provider | `hider/llm_backend.py`: implement `complete(prompt) -> str`, split with `split_prompt`, feed a `UsageMeter`, raise `BackendError` on any failure. Wire it in `cli._real_backend` and `_add_llm_flags` | README.md |
-| Gateway behaviour | `hider/proxy.py`. The request path is `handle -> _handle -> redact_payload (tiers, then sweep) -> forward / forward_stream -> detokenize`. Tests use a stub upstream in `tests/test_proxy.py` | README.md |
+| Tier 3 prompt or parsing | `hider/llm_tier.py`. Changing the instruction text changes `PROMPT_VERSION`; committed cassettes stop matching and must be re-recorded | docs/measured.md |
+| A new LLM provider | `hider/llm_backend.py`: implement `complete(prompt) -> str`, split with `split_prompt`, feed a `UsageMeter`, raise `BackendError` on any failure. Wire it in `cli._real_backend` and `_add_llm_flags` | docs/design.md |
+| Gateway behaviour | `hider/proxy.py`. The request path is `handle -> _handle -> redact_payload (tiers, then sweep) -> forward / forward_stream -> detokenize`. Tests use a stub upstream in `tests/test_proxy.py` | docs/design.md |
 | Eval metrics or gates | `hider/evaluate.py` (recall, precision, adversarial, injection), `hider/utility.py` (answer accuracy raw vs redacted) | docs/detection-gaps.md |
 | JSON exports and the web UI | `hider/jsonscrub.py`, `hider/webserver.py` (single-file page, stdlib server), `hider/research.py` (Claude Code bridge) | docs/es/readability.md (jsonscrub's ordinary-word rule) |
-| Site-specific patterns | Never in the repo. `templates/profile.example.json` and `HIDER_PROFILE`; see `hider/profiles.py` | README.md |
+| Site-specific patterns | Never in the repo. `templates/profile.example.json` and `HIDER_PROFILE`; see `hider/profiles.py` | README.md, "Site profiles" |
 | The case page (both sides of a case, live) | `hider/casepage.py` (server, both-sides text, the demo), `hider/casepage_html.py` (the one page), hold switch in `esbridge.Broker._hold_reply` | docs/es/session.md ("The case page") |
 | Live Elasticsearch research | `hider/elastic.py` (site map, response scrubber, case vault), `hider/esquery.py` (closed grammar, compiler, `ORACLE_CASES`), `hider/eseval.py` (synthetic documents, stub Kibana, `es-eval`), `hider/esreview.py` (`es-review`: a case read back from its decision log), `hider/esutility.py` (the operator-utility section of `es-eval`: scripted investigations scored answered/wrong/blocked), `hider/esbridge.py` (the Kibana session: a long-lived broker process owning one off-the-record Chrome via Playwright, async-search protocol, every malformed reply a refusal, decision log), `hider/esmcp.py` (the MCP server inside the broker: cases and tokens, the four tools, transport guards, the Claude Code launch). Design: `docs/es-bridge-design.md`. Site map example: `templates/elastic.example.json`; the real one is `elastic` in `hider.local.json` or `HIDER_ELASTIC` | docs/es-bridge-design.md, then the docs/es/ file for the area: grammar.md, text-groups.md, session.md, vocabulary.md, readability.md, review-and-seed.md, split-tenant-and-empty.md, preflight-utility-gates.md |
 
@@ -259,7 +259,7 @@ as with `adversarial.CASES`).
 - **Measurement switches (`idle_answers`, `ordinary_words_case_wide`, `keep_parts_swept`, `lapsed_waited`, `merge(one_range=True)`, `extend_shrinks`, `catch_up_jumps`, `split_reads`, `split_terms`) exist for "before" figures only; nothing in the live path sets them.**
 - **`esbridge.clock` is replaced only by harnesses.**
 
-### Other known limits (README Limitations)
+### Other known limits (docs/limitations.md)
 
 The injection number is one model, five payloads, one run; the utility
 number is one model, one 40-line excerpt, fifteen questions; the gateway

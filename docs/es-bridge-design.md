@@ -52,7 +52,7 @@ constraint at once, so it is worth writing down why before moving on.
   queries.
 - A rendered page has no field semantics. The only scrubber that can run on
   a DOM dump is tier 1 regex over text, which is exactly the tier the README
-  says cannot catch free-text names on its own. Screenshots cannot be
+  says cannot catch free-text names on its own ([docs/design.md](design.md)). Screenshots cannot be
   scrubbed at all.
 - "Refusal" has no shape. When a page is partly dirty there is nothing to
   hand back except a blank page, and nothing to log but the URL.

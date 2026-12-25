@@ -46,7 +46,7 @@ docker run --rm -p 8080:8080 hider-demo
   real data does not belong in it; it keeps nothing, but the visitor cannot
   verify that.
 - `soft_limit`/`hard_limit` in `fly.toml` cap concurrent requests per machine;
-  the gateway serialises redaction under one lock (README, Limitations), so a
+  the gateway serialises redaction under one lock ([docs/limitations.md](../../docs/limitations.md)), so a
   burst queues rather than fans out.
 - Cost: `shared-cpu-1x` with 1 GB, stopped when idle (`min_machines_running = 0`);
   the first request after idle waits for a cold start of roughly 10-20 seconds
