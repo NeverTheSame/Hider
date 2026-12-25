@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="422" viewBox="0 0 1080 422">
+<title>Which account failed twice?</title>
+<rect x="0" y="0" width="1080" height="422" rx="18" fill="#0b1321"/>
+<rect x="32" y="27" width="30" height="6" rx="2" fill="#53e4c5"/>
+<rect x="32" y="37" width="19" height="6" rx="2" fill="#53e4c5"/>
+<rect x="32" y="47" width="30" height="6" rx="2" fill="#53e4c5"/>
+<text x="78" y="50" fill="#edf4ff" font-family="Helvetica, Arial, sans-serif" font-size="28" font-weight="700">Which account failed twice?</text>
+<text x="786" y="48" fill="#a6b6cd" font-family="Menlo, Consolas, monospace" font-size="16" font-weight="700">GATEWAY  /  SYNTHETIC LOGS</text>
+<rect x="24" y="80" width="504" height="221" rx="12" fill="#121e30"/>
+<text x="44" y="114" fill="#ffc478" font-family="Menlo, Consolas, monospace" font-size="17" font-weight="700">ON YOUR MACHINE</text>
+<rect x="44" y="131" width="464" height="1" rx="0" fill="#2b394e"/>
+<text x="44" y="164" fill="#a6b6cd" font-family="Menlo, Consolas, monospace" font-size="18" font-weight="400">09:01</text>
+<text x="112" y="164" fill="#edf4ff" font-family="Menlo, Consolas, monospace" font-size="18" font-weight="400">failed</text>
+<text x="193" y="164" fill="#ffc478" font-family="Menlo, Consolas, monospace" font-size="18" font-weight="700">anna@example.com</text>
+<text x="44" y="199" fill="#a6b6cd" font-family="Menlo, Consolas, monospace" font-size="18" font-weight="400">09:02</text>
+<text x="112" y="199" fill="#edf4ff" font-family="Menlo, Consolas, monospace" font-size="18" font-weight="400">passed</text>
+<text x="193" y="199" fill="#a6b6cd" font-family="Menlo, Consolas, monospace" font-size="18" font-weight="700">max@example.com</text>
+<text x="44" y="234" fill="#a6b6cd" font-family="Menlo, Consolas, monospace" font-size="18" font-weight="400">09:03</text>
+<text x="112" y="234" fill="#edf4ff" font-family="Menlo, Consolas, monospace" font-size="18" font-weight="400">failed</text>
+<text x="193" y="234" fill="#ffc478" font-family="Menlo, Consolas, monospace" font-size="18" font-weight="700">anna@example.com</text>
+<text x="44" y="278" fill="#ff8594" font-family="Menlo, Consolas, monospace" font-size="18" font-weight="400">password=demoOnly42!</text>
+<text x="44" y="344" fill="#a6b6cd" font-family="Menlo, Consolas, monospace" font-size="16" font-weight="700">RESTORED LOCALLY</text>
+<text x="44" y="382" fill="#ffc478" font-family="Menlo, Consolas, monospace" font-size="19" font-weight="700">anna@example.com</text>
+<text x="238" y="382" fill="#edf4ff" font-family="Helvetica, Arial, sans-serif" font-size="19" font-weight="400">failed twice.</text>
+<rect x="552" y="80" width="504" height="221" rx="12" fill="#121e30"/>
+<text x="572" y="114" fill="#53e4c5" font-family="Menlo, Consolas, monospace" font-size="17" font-weight="700">SENT TO THE MODEL</text>
+<rect x="572" y="131" width="464" height="1" rx="0" fill="#2b394e"/>
+<text x="572" y="164" fill="#a6b6cd" font-family="Menlo, Consolas, monospace" font-size="18" font-weight="400">09:01</text>
+<text x="640" y="164" fill="#edf4ff" font-family="Menlo, Consolas, monospace" font-size="18" font-weight="400">failed</text>
+<text x="721" y="164" fill="#53e4c5" font-family="Menlo, Consolas, monospace" font-size="18" font-weight="700">user-01@tenant-01.example</text>
+<text x="572" y="199" fill="#a6b6cd" font-family="Menlo, Consolas, monospace" font-size="18" font-weight="400">09:02</text>
+<text x="640" y="199" fill="#edf4ff" font-family="Menlo, Consolas, monospace" font-size="18" font-weight="400">passed</text>
+<text x="721" y="199" fill="#a6b6cd" font-family="Menlo, Consolas, monospace" font-size="18" font-weight="700">user-02@tenant-01.example</text>
+<text x="572" y="234" fill="#a6b6cd" font-family="Menlo, Consolas, monospace" font-size="18" font-weight="400">09:03</text>
+<text x="640" y="234" fill="#edf4ff" font-family="Menlo, Consolas, monospace" font-size="18" font-weight="400">failed</text>
+<text x="721" y="234" fill="#53e4c5" font-family="Menlo, Consolas, monospace" font-size="18" font-weight="700">user-01@tenant-01.example</text>
+<text x="572" y="278" fill="#ff8594" font-family="Menlo, Consolas, monospace" font-size="18" font-weight="400">&lt;REDACTED:CONNECTION_STRING&gt;</text>
+<text x="572" y="344" fill="#a6b6cd" font-family="Menlo, Consolas, monospace" font-size="16" font-weight="700">MODEL ANSWER</text>
+<text x="572" y="382" fill="#53e4c5" font-family="Menlo, Consolas, monospace" font-size="19" font-weight="700">user-01@tenant-01.example</text>
+<text x="870" y="382" fill="#edf4ff" font-family="Helvetica, Arial, sans-serif" font-size="19" font-weight="400">failed twice.</text>
+<path d="M519 112h42m-9 -9l9 9 -9 9" fill="none" stroke="#edf4ff" stroke-width="3" stroke-linejoin="round"/>
+<path d="M561 365h-42m9 -9l-9 9 9 9" fill="none" stroke="#edf4ff" stroke-width="3" stroke-linejoin="round"/>
+</svg>

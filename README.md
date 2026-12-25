@@ -4,10 +4,7 @@
 Identifiers become stable pseudonyms that keep their shape, credentials are
 destroyed, and the model's answer comes back with the real values put back in.
 
-```
-in:  WARN sync failed for anna.novak@contoso.com from 10.20.30.40, tenant contoso.sharepoint.com, ticket opened by Maria Lopez
-out: WARN sync failed for user-01@tenant-01.example from 203.0.113.2, tenant https://tenant-01.sharepoint.example/spaces/Space-01, ticket opened by <Person-01>
-```
+![The same account fails twice. The model sees user-01 both times and a redaction marker in place of the password. Hider restores anna@example.com in the answer.](docs/images/gateway.svg)
 
 99.76% recall on shaped identifiers (stock Presidio patterns: 17.32%), 0.0%
 false redactions on 1,000 clean lines, all on a synthetic corpus; see
@@ -38,6 +35,28 @@ longer tell that line 4,000 and line 91,000 are the same session.
 
 ## How it works
 
+In the default gateway configuration, detection runs locally. The vault
+stays on your machine and restores identifiers in the answer.
+
+```mermaid
+flowchart LR
+    A[Client] -->|Logs| R
+    subgraph H[Local Hider gateway]
+        R[Regex] --> C[Local classifier]
+        C --> P[Pseudonymise] --> S[Sweep]
+        R -->|Credentials| D[Destroy]
+        P -. Identifiers .-> V[(Vault)]
+        V -. Known labels .-> S
+        V -. Original values .-> B[Restore answer]
+    end
+    S -->|Redacted logs| M[External model]
+    M -->|Answer with labels| B
+    B --> A
+```
+
+If a tier fails, the gateway returns HTTP 503 before contacting the upstream
+model. The optional third tier runs after the classifier and before the sweep.
+
 Three tiers, cheapest first, each seeing only what the ones before it left:
 
 - **Tier 1, regex.** Credentials and shaped identifiers (the shapes generic
@@ -62,19 +81,36 @@ The design in full, with the cost controls and the sweep: [`docs/design.md`](doc
 
 ## Measured
 
-From `python -m hider eval` on a 5,121-line synthetic bundle with 6,790 planted
-values across 18 entity types:
+![Shaped identifier recall on the same synthetic corpus. Hider 99.76%, stock Presidio 17.32%.](docs/images/recall.svg)
 
-| | |
+`python -m hider eval` tests a 5,121-line synthetic bundle with 6,790 planted
+values across 18 entity types.
+
+| Additional checks | Result |
 |---|---|
-| Recall on shaped identifier types | 99.76% |
-| Same corpus, stock Presidio patterns only | 17.32% |
 | Recall on free-text names and orgs (tier 2 classifier, floor 0.75) | 99.65% |
 | False-redaction rate on 1,000 known-clean lines | 0.0% |
 | Seeded values still findable verbatim in the output | 0 unexplained, 5 known gap |
 | Adversarial surprises across 89 hostile placements | 0 |
 
+**Can the model still answer questions?** In one recorded run, Claude Haiku 4.5
+answered 9 of 15 questions correctly on raw logs and 10 of 15 on redacted logs.
+That small sample showed no loss in accuracy. It cannot establish an improvement.
+
 Every number carries its caveat and its command: [`docs/measured.md`](docs/measured.md).
+
+## Investigate live logs with Claude Code
+
+Claude Code searches Elasticsearch through a restricted set of tools. The
+case page shows what Claude sees on the left and restores names locally on
+the right. Turn on **Hold** to inspect a reply, hide another name, or refuse
+the reply before Claude sees it.
+
+![Illustrated synthetic case. Claude searches for Org-01. An engineer reviews and releases the result. The local view shows two failed job records for Contoso Group.](docs/images/case.gif)
+
+Try the [case page](docs/es/session.md#the-case-page) with synthetic data
+using `python -m hider case --demo`, or read the
+[Elasticsearch setup guide](docs/elasticsearch.md).
 
 ## Run it
 
@@ -97,9 +133,6 @@ Also built in, all loopback-only and keyless:
 - **JSON exports and a local web UI**: `python -m hider serve` on
   `127.0.0.1:8790`, with a restricted Claude Code bridge over the obfuscated
   file. [`docs/reference.md`](docs/reference.md).
-- **Live Elasticsearch research**: Claude Code investigates a case through a
-  closed query grammar, seeing every customer value as a label.
-  [`docs/elasticsearch.md`](docs/elasticsearch.md).
 - **Site profiles**: your own identifier shapes in an uncommitted file, never
   in the repo. [`docs/reference.md`](docs/reference.md).
 

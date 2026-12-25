@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="256" viewBox="0 0 1080 256">
+<title>Shaped identifier recall</title>
+<rect x="0" y="0" width="1080" height="256" rx="18" fill="#0b1321"/>
+<rect x="32" y="27" width="30" height="6" rx="2" fill="#53e4c5"/>
+<rect x="32" y="37" width="19" height="6" rx="2" fill="#53e4c5"/>
+<rect x="32" y="47" width="30" height="6" rx="2" fill="#53e4c5"/>
+<text x="78" y="50" fill="#edf4ff" font-family="Helvetica, Arial, sans-serif" font-size="28" font-weight="700">Shaped identifier recall</text>
+<text x="736" y="48" fill="#a6b6cd" font-family="Menlo, Consolas, monospace" font-size="16" font-weight="700">SYNTHETIC CORPUS  /  SAME INPUT</text>
+<text x="32" y="109" fill="#edf4ff" font-family="Helvetica, Arial, sans-serif" font-size="22" font-weight="700">Hider</text>
+<rect x="224" y="89" width="690" height="24" rx="5" fill="#2b394e"/>
+<rect x="224" y="89" width="688.34" height="24" rx="5" fill="#53e4c5"/>
+<text x="940" y="110" fill="#53e4c5" font-family="Menlo, Consolas, monospace" font-size="24" font-weight="700">99.76%</text>
+<text x="32" y="165" fill="#edf4ff" font-family="Helvetica, Arial, sans-serif" font-size="22" font-weight="700">Stock Presidio</text>
+<rect x="224" y="145" width="690" height="24" rx="5" fill="#2b394e"/>
+<rect x="224" y="145" width="119.51" height="24" rx="5" fill="#93a8c9"/>
+<text x="940" y="166" fill="#93a8c9" font-family="Menlo, Consolas, monospace" font-size="24" font-weight="700">17.32%</text>
+<rect x="32" y="196" width="1016" height="1" rx="0" fill="#2b394e"/>
+<text x="32" y="231" fill="#a6b6cd" font-family="Helvetica, Arial, sans-serif" font-size="20" font-weight="400">5,121 log lines     /     6,790 planted values across 18 types     /     0 of 1,000 clean lines changed</text>
+</svg>
