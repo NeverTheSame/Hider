@@ -57,7 +57,9 @@ input and a custom header**. Treat those paths as unsupported until tested.
   other structured fields are unsupported until they can be inspected.
 - Priority 2 done for strong cues: vaulted labeled secrets fell from 75 to 17.
   The 17 follow weak cues and stay a declared miss.
-- Priorities 3 and 4 and Phases 3 and 4 are open.
+- Priority 3 partly done, same split: readable SSNs 602 to 0, MAC 497 to 0,
+  phones 300 to 66, cards 440 to 112. Hosts (595) and usernames (735) are open.
+- Priority 4 and Phases 3 and 4 are open.
 
 ## Phase 1 — Establish an independent benchmark
 

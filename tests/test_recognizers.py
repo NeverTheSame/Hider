@@ -1131,3 +1131,42 @@ def test_a_dashless_guid_after_a_credential_cue_is_destroyed(line):
     pipe = pipeline.Pipeline()
     assert value not in pipe.redact(line.format(value)).text
     assert not any(value in e["value"] for e in pipe.vault.entries.values())
+
+
+@pytest.mark.parametrize("line,value", [
+    ("check ssn 532-48-1177 now", "532-48-1177"),
+    ('{"gov_id":"532-48-1177"}', "532-48-1177"),
+    ("cc_num=4111-1111-1111-1111", "4111-1111-1111-1111"),
+    ("card_no=4111 1111 1111 1111 declined", "4111 1111 1111 1111"),
+    ("charged 4111111111111111 twice", "4111111111111111"),
+    ("funding_source=4000 1234 5678 9999", "4000 1234 5678 9999"),
+    ('card_no="4000-1234-5678-9999"', "4000-1234-5678-9999"),
+])
+def test_ssn_and_card_numbers_are_destroyed(line, value):
+    pipe = pipeline.Pipeline()
+    assert value not in pipe.redact(line).text
+    assert not any(value in e["value"] for e in pipe.vault.entries.values())
+
+
+@pytest.mark.parametrize("line,value", [
+    ('link_addr="3c:22:fb:9a:01:7e" up', "3c:22:fb:9a:01:7e"),
+    ("ether=3C-22-FB-9A-01-7E", "3C-22-FB-9A-01-7E"),
+    ('{"ether":3c:22:fb:9a:01:7e}', "3c:22:fb:9a:01:7e"),
+    ("phone (415) 867-5309 rang", "(415) 867-5309"),
+    ("get_phone=415.867.5309", "415.867.5309"),
+    ('callback="+1-415-867-5309"', "+1-415-867-5309"),
+])
+def test_mac_and_cued_phone_numbers_are_pseudonymised(line, value):
+    pipe = pipeline.Pipeline()
+    assert value not in pipe.redact(line).text
+    assert any(value == e["value"] for e in pipe.vault.entries.values())
+
+
+@pytest.mark.parametrize("line", [
+    "order 4111111111111112 shipped", "bytes=1234567890123456",
+    "took 1755000000000000 ns", "ratio 415.867.5309 computed",
+    "fingerprint 3c:22:fb:9a:01:7e:aa:bb:cc:dd", "clock 09:14:02:33:11",
+    "version 000-12-3456",
+])
+def test_pii_shaped_lookalikes_stay_readable(line):
+    assert pipeline.Pipeline().redact(line).text == line

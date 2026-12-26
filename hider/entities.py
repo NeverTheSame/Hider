@@ -384,7 +384,12 @@ SPECS: tuple[EntitySpec, ...] = (
 
 BY_NAME: dict[str, EntitySpec] = {s.name: s for s in SPECS}
 
-SECRET_TYPES: frozenset[str] = frozenset(s.name for s in SPECS if s.handling == DESTROY)
+#: Destroyed detector labels with no spec of their own: a spec needs a template
+#: line, and any template change invalidates the utility cassette.
+DESTROYED_LABELS: frozenset[str] = frozenset({"US_SSN", "PAYMENT_CARD"})
+
+SECRET_TYPES: frozenset[str] = DESTROYED_LABELS | frozenset(
+    s.name for s in SPECS if s.handling == DESTROY)
 
 
 def spec(name: str) -> EntitySpec:

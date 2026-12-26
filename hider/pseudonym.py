@@ -203,6 +203,8 @@ class EntityVault:
             return f"user-{ordinal:02d}"
         if entity_type == "EXCHANGE_ITEM_ID":
             return f"<ExchangeId-{ordinal:02d}>"
+        if entity_type == "MAC_ADDRESS":
+            return f"<Mac-{ordinal:02d}>"
         if entity_type == "PHONE_NUMBER":
             # 555-01xx is reserved for fiction, so the pseudonym can never be
             # a real subscriber's number.

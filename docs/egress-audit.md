@@ -63,6 +63,9 @@ labeled value and 16 are refused, as before. Labeled secrets in the vault: 17,
 was 75. Metadata, tool-argument and Responses-input probes are refused and the
 custom header is dropped.
 
+With the SSN, card, MAC and phone rules: 1,269 requests hold a labeled value;
+SSN 0, MAC 0, phone 66, card 112, host 595, username 735.
+
 ## Pilot gates
 
 1. **Choose one workflow.** Start with a dedicated text-only chat client and

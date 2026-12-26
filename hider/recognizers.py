@@ -975,6 +975,54 @@ class CuedGuidRecognizer(LocalRecognizer):
         ]
 
 
+def _luhn(digits: str) -> bool:
+    total = sum(int(d) for d in digits[-1::-2])
+    total += sum(sum(divmod(int(d) * 2, 10)) for d in digits[-2::-2])
+    return total % 10 == 0
+
+
+class PersonalNumberRecognizer(LocalRecognizer):
+    """SSNs, payment cards, MAC addresses and cued phone numbers.
+
+    A card counts when it passes the Luhn check or follows a card key. A phone
+    counts only after a phone key: the same digits without one are a declared
+    miss, as they are for :class:`FormattedPhoneRecognizer`.
+    """
+
+    PATTERNS = (
+        ("US_SSN", re.compile(
+            r"(?<![\w-])(?!000)\d{3}-(?!00)\d{2}-(?!0000)\d{4}(?![\w-])")),
+        ("MAC_ADDRESS", re.compile(
+            r"(?<![\w-])(?<![0-9A-Fa-f]{2}[:-])[0-9A-Fa-f]{2}([:-])(?:[0-9A-Fa-f]{2}\1){4}"
+            r"[0-9A-Fa-f]{2}(?![\w:-])")),
+    )
+    CARD = re.compile(r"(?<![\w-])\d{4}([ -]?)\d{4}\1\d{4}\1\d{4}(?![\w-])")
+    CARD_CUE = re.compile(r"(?i)(?:(?:card|cc)_?(?:no|num|number)|funding_source)[\"']?\s*[:=]?\s*[\"']?$")
+    PHONE = re.compile(
+        r"(?i)(?:phone|callback|sms_to|cell|mobile|tel)[\"']?[ \t]*[:=]?[ \t]*[\"']?"
+        r"((?:\+\d{1,3}[-. ])?(?:\(\d{3}\) ?|\d{3}[-. ])\d{3}[-. ]\d{4})(?![\w-])")
+
+    def __init__(self) -> None:
+        super().__init__(
+            supported_entities=["US_SSN", "PAYMENT_CARD", "MAC_ADDRESS", "PHONE_NUMBER"],
+            name="PersonalNumberRecognizer",
+        )
+
+    def load(self) -> None:
+        return None
+
+    def analyze(self, text, entities, nlp_artifacts=None, regex_flags=None):
+        found = [(kind, m.span()) for kind, rx in self.PATTERNS for m in rx.finditer(text)]
+        for m in self.CARD.finditer(text):
+            if _luhn(re.sub(r"\D", "", m.group(0))) \
+                    or self.CARD_CUE.search(text[max(0, m.start() - 16):m.start()]):
+                found.append(("PAYMENT_CARD", m.span()))
+        found += [("PHONE_NUMBER", m.span(1)) for m in self.PHONE.finditer(text)]
+        return [RecognizerResult(entity_type=kind, start=a, end=b, score=0.9,
+                                 analysis_explanation=None)
+                for kind, (a, b) in found if not entities or kind in entities]
+
+
 class PrivateKeyBlockRecognizer(LocalRecognizer):
     """PEM private key material, whole block or one body line at a time.
 
@@ -1628,6 +1676,7 @@ def custom() -> list[LocalRecognizer]:
         AwsSecretKeyRecognizer(),
         EnvCredentialRecognizer(),
         CuedGuidRecognizer(),
+        PersonalNumberRecognizer(),
         PrivateKeyBlockRecognizer(),
         windows_user_path(),
         CustomerPathRecognizer(),
