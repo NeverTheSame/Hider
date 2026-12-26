@@ -9,20 +9,20 @@ do not quote one without the paragraph beside it.
 ## Measured
 
 From `python -m hider eval` (tier 2 = `classifier`, the default; tier 3 not
-active — see below) on a 5,121 line, 711,858 character synthetic bundle with
-6,790 planted values across 18 entity types:
+active — see below) on a 5,152 line, 714,616 character synthetic bundle with
+6,800 planted values across 18 entity types:
 
 | | |
 |---|---|
 | Recall on shaped identifier types | 99.76% |
-| Same corpus, stock Presidio patterns only | 17.32% |
+| Same corpus, stock Presidio patterns only | 17.31% |
 | Recall on free-text names and orgs (tier 2 classifier, floor 0.75) | 99.65% |
 | Recall across all types | 99.75% |
 | False-redaction rate on 1,000 known-clean lines | 0.0% |
 | Path lookalikes changed (32 fixed system, source, API and version path lines) | 0 by tier 1; 1 with tier 2 on |
 | Credential lookalikes changed (17 fixed lines holding a credential key name and no credential) | 0 |
 | Seeded values still findable verbatim in the output | 0 unexplained, 5 known gap |
-| Adversarial surprises across 89 hostile placements | 0 |
+| Adversarial surprises across 90 hostile placements | 0 |
 | Characters cleared before any paid or model tier is consulted | 39.5% |
 | Units degraded during the run | 0 |
 | Tier 1 throughput | ~1.2 milliseconds per line, single threaded, 33 recognizers |

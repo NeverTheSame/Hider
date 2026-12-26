@@ -6,7 +6,7 @@ destroyed, and the model's answer comes back with the real values put back in.
 
 ![The same account fails twice. The model sees user-01 both times and a redaction marker in place of the password. Hider restores anna@example.com in the answer.](docs/images/gateway.svg)
 
-99.76% recall on shaped identifiers (stock Presidio patterns: 17.32%), 0.0%
+99.76% recall on shaped identifiers (stock Presidio patterns: 17.31%), 0.0%
 false redactions on 1,000 clean lines, all on a synthetic corpus; see
 [Measured](#measured). Start with the [five-minute quickstart](docs/quickstart.md).
 
@@ -81,9 +81,9 @@ The design in full, with the cost controls and the sweep: [`docs/design.md`](doc
 
 ## Measured
 
-![Shaped identifier recall on the same synthetic corpus. Hider 99.76%, stock Presidio 17.32%.](docs/images/recall.svg)
+![Shaped identifier recall on the same synthetic corpus. Hider 99.76%, stock Presidio 17.31%.](docs/images/recall.svg)
 
-`python -m hider eval` tests a 5,121-line synthetic bundle with 6,790 planted
+`python -m hider eval` tests a 5,152-line synthetic bundle with 6,800 planted
 values across 18 entity types.
 
 | Additional checks | Result |
@@ -91,7 +91,7 @@ values across 18 entity types.
 | Recall on free-text names and orgs (tier 2 classifier, floor 0.75) | 99.65% |
 | False-redaction rate on 1,000 known-clean lines | 0.0% |
 | Seeded values still findable verbatim in the output | 0 unexplained, 5 known gap |
-| Adversarial surprises across 89 hostile placements | 0 |
+| Adversarial surprises across 90 hostile placements | 0 |
 
 **Can the model still answer questions?** In one recorded run, Claude Haiku 4.5
 answered 9 of 15 questions correctly on raw logs and 10 of 15 on redacted logs.

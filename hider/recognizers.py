@@ -935,6 +935,46 @@ class AwsSecretKeyRecognizer(LocalRecognizer):
         ]
 
 
+class CuedGuidRecognizer(LocalRecognizer):
+    """A GUID presented as a credential, by the cue right before it.
+
+    A GUID has no shape that says credential or identifier, so without the cue
+    it is vaulted, and for a credential that is worse than a miss. The strong
+    cues are ``credential``, ``access_key``, ``bearer``, ``client_secret`` and
+    a key named exactly ``key``. ``x=``, ``meta=``, ``detail=``, ``ref=`` and
+    ``partition_key=`` are declared misses: destroying them would cost the
+    correlation an ordinary GUID is kept for.
+    """
+
+    PHRASE = re.compile(
+        r"(?i)(?:(?<![A-Za-z0-9])(?:(?:credential|access_key|bearer|client_secret)"
+        r"[\"']?[ \t]*[:=]?|(?<![A-Za-z0-9_] )(?<![_.-])key[\"']?[ \t]*[:=]))"
+        r"[ \t]*[\"']?"
+        r"([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[0-9a-f]{32})"
+        r"(?![0-9a-f-])"
+    )
+
+    def __init__(self) -> None:
+        super().__init__(
+            supported_entities=["API_KEY"],
+            name="CuedGuidRecognizer",
+            context=["credential", "key", "secret", "bearer"],
+        )
+        self.supported_entity = "API_KEY"
+
+    def load(self) -> None:
+        return None
+
+    def analyze(self, text, entities, nlp_artifacts=None, regex_flags=None):
+        if entities and self.supported_entity not in entities:
+            return []
+        return [
+            RecognizerResult(entity_type=self.supported_entity, start=m.start(1),
+                             end=m.end(1), score=0.95, analysis_explanation=None)
+            for m in self.PHRASE.finditer(text)
+        ]
+
+
 class PrivateKeyBlockRecognizer(LocalRecognizer):
     """PEM private key material, whole block or one body line at a time.
 
@@ -1587,6 +1627,7 @@ def custom() -> list[LocalRecognizer]:
         CookieHeaderRecognizer(),
         AwsSecretKeyRecognizer(),
         EnvCredentialRecognizer(),
+        CuedGuidRecognizer(),
         PrivateKeyBlockRecognizer(),
         windows_user_path(),
         CustomerPathRecognizer(),

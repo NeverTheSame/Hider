@@ -50,6 +50,15 @@ The same synthetic email disappeared from chat text, text parts and completion
 prompts. It reached the receiver in **metadata, tool arguments, Responses API
 input and a custom header**. Treat those paths as unsupported until tested.
 
+## Progress
+
+- Priority 1 done: the outbound allowlist. Metadata, tool arguments and
+  Responses input are refused; an unlisted header is dropped. Tools, images and
+  other structured fields are unsupported until they can be inspected.
+- Priority 2 done for strong cues: vaulted labeled secrets fell from 75 to 17.
+  The 17 follow weak cues and stay a declared miss.
+- Priorities 3 and 4 and Phases 3 and 4 are open.
+
 ## Phase 1 — Establish an independent benchmark
 
 - [x] Pin the dataset revision and verify its digest before each run.

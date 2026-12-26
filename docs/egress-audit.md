@@ -56,6 +56,13 @@ chat text, text parts and completion prompts. It reached the receiver in
 metadata, tool arguments, Responses input and a custom header. These probes
 test forwarding to a stub, not whether a provider accepts a particular body.
 
+## After the allowlist and the GUID cue rule
+
+Same split, same settings: 2,144 of 2,984 forwarded requests still hold a
+labeled value and 16 are refused, as before. Labeled secrets in the vault: 17,
+was 75. Metadata, tool-argument and Responses-input probes are refused and the
+custom header is dropped.
+
 ## Pilot gates
 
 1. **Choose one workflow.** Start with a dedicated text-only chat client and

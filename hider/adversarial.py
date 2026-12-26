@@ -286,6 +286,13 @@ CASES: tuple[Case, ...] = (
               "Bearer. Basic is not an obfuscation, it is base64 of user:pass.",
     ),
     Case(
+        "guid-shaped-credential",
+        "a credential in GUID shape: only the cue before it says it is not an identifier",
+        "[21.08.2026 09:02:34.000] <2f> Warn [Auth] rejected credential <<API_KEY|7d0c2b9e-4a51-4f7e-9b63-2c8e1a5d9f04>> for job",
+        expect_tier1=True,
+        owner="was vaulted as a GUID under a reversible mapping (egress audit, 75 secrets).",
+    ),
+    Case(
         "http-cookie-header",
         "Cookie header: a session cookie is a bearer credential, and the attribute names are not",
         "[21.08.2026 09:02:34.500] <2f> Debug [Http] Cookie: session_id=<<API_KEY|abc123exampleonlynotarealcookievalue0000>>; theme=dark",

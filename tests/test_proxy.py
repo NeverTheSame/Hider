@@ -470,7 +470,6 @@ def test_multimodal_text_parts_are_redacted(stub, server):
         "model": "x",
         "messages": [{"role": "user", "content": [
             {"type": "text", "text": SECRET_LINE},
-            {"type": "image_url", "image_url": {"url": "https://x.example/a.png"}},
         ]}],
     })
     assert status == 200
@@ -895,3 +894,78 @@ def test_request_bodies_are_not_logged_by_default_and_are_when_asked(stub, tmp_p
     assert rows[1]["request_body"] == "not json"       # refusals carry it too
     assert list(rows[0])[:7] == ["schema", "request_id", "path", "ts", "stream", "degraded",
                                  "request_body"]
+
+
+# ---------------------------------------------------------------------------
+# The outbound allowlist: what the gateway does not inspect does not leave
+# ---------------------------------------------------------------------------
+
+MARKER = "audit.person@example.com"
+_HELLO = {"model": "gpt-x", "messages": [{"role": "user", "content": "hello"}]}
+_TOOL_CALL = {"type": "function", "id": "call_1",
+              "function": {"name": "lookup", "arguments": json.dumps({"email": MARKER})}}
+
+
+@pytest.mark.parametrize("body", [
+    {**_HELLO, "metadata": {"contact": MARKER}},
+    {**_HELLO, "user": MARKER},
+    {**_HELLO, "tools": []},
+    {**_HELLO, MARKER: 1},
+    {**_HELLO, "temperature": MARKER},
+    {**_HELLO, "model": MARKER},
+    {**_HELLO, "response_format": {"type": "json_schema", "json_schema": {"name": MARKER}}},
+    {"model": "gpt-x", "input": MARKER},
+    {"model": "gpt-x", "messages": [{"role": "assistant", "tool_calls": [_TOOL_CALL]}]},
+    {"model": "gpt-x", "messages": [{"role": "tool", "content": MARKER}]},
+    {"model": "gpt-x", "messages": [{"role": "user", "content": "hi", "name": MARKER}]},
+    {"model": "gpt-x", "messages": [{"role": "user", "content": {"text": MARKER}}]},
+    {"model": "gpt-x", "messages": [{"role": "user", "content": [
+        {"type": "image_url", "image_url": {"url": "https://x.example/" + MARKER}}]}]},
+    {"model": "gpt-x", "messages": [{"role": "user", "content": [
+        {"type": "text", "text": "hi", "note": MARKER}]}]},
+    {"model": "gpt-x", "prompt": [[1, 2, 3]]},
+], ids=["metadata", "user", "tools", "key-name", "typed-field", "model", "json-schema",
+        "responses-input", "tool-arguments", "tool-role", "message-name", "content-object",
+        "image-part", "part-extra-key", "token-prompt"])
+def test_an_uninspected_shape_is_refused_before_any_upstream_call(stub, tmp_path, body):
+    log = tmp_path / "proxy.jsonl"
+    resp = _gateway_with_log(stub, log).handle(
+        "/v1/chat/completions", json.dumps(body).encode(), {})
+    assert resp.status == 400
+    assert stub.bodies == []
+    assert MARKER not in resp.body.decode() and MARKER not in log.read_text()
+
+
+@pytest.mark.parametrize("path", ["/v1/responses", "/v1/chat/completions?user=" + MARKER])
+def test_only_the_two_completion_paths_are_forwarded(stub, path):
+    resp = _gateway(stub).handle(path, json.dumps(_HELLO).encode(), {})
+    assert resp.status == 404 and stub.bodies == []
+
+
+def test_only_allowlisted_headers_reach_the_upstream(stub):
+    req = _gateway(stub)._request("/v1/chat/completions", b"{}", {
+        "Authorization": "Bearer sk-test", "Content-Type": "application/json",
+        "OpenAI-Project": "proj_1", "X-Contact": MARKER, "Cookie": "a=b",
+        "Accept-Encoding": "gzip"})
+    assert {k.lower() for k in dict(req.header_items())} == {
+        "authorization", "content-type", "openai-project", "x-hider-redacted"}
+
+
+def test_ordinary_sdk_requests_still_pass_and_stop_is_redacted(stub):
+    body = {
+        "model": "openai/gpt-4o-mini:latest", "temperature": 0.2, "top_p": 1, "n": 1,
+        "max_tokens": 64, "max_completion_tokens": None, "seed": 7, "stream": False,
+        "presence_penalty": 0, "frequency_penalty": 0, "logit_bias": {"50256": -100},
+        "stop": [MARKER], "response_format": {"type": "json_object"},
+        "messages": [
+            {"role": "system", "content": "be brief"},
+            {"role": "developer", "content": "be brief"},
+            {"role": "assistant", "content": "ok", "refusal": None, "tool_calls": None,
+             "function_call": None, "audio": None, "annotations": []},
+            {"role": "user", "content": [{"type": "text", "text": "hi"}]},
+        ],
+    }
+    resp = _gateway(stub).handle("/v1/chat/completions", json.dumps(body).encode(), {})
+    assert resp.status == 200
+    assert MARKER not in json.dumps(stub.bodies)
+    assert stub.bodies[0]["stop"][0].startswith("user-")

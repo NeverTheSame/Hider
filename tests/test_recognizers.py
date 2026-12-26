@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import pytest
 
-from hider import adversarial
+from hider import adversarial, pipeline
 from hider import recognizers as R
 from hider.adversarial import DEAD_TOKENS as T
 
@@ -1094,3 +1094,40 @@ def test_log_vocabulary_alone_is_never_a_tier2_span(tier2_pipe, w):
 def test_a_dashless_guid_beside_an_underscore_does_not_widen_to_longer_hex_runs(line):
     assert [r for r in R.analyze(line, [R.any_guid()])] == []
 
+
+
+CUED_GUID = "7d0c2b9e-4a51-4f7e-9b63-2c8e1a5d9f04"
+
+
+@pytest.mark.parametrize("line", [
+    "rejected credential {} for job",
+    'access_key="{}" refused',
+    "aws_access_key={}",
+    "retry with bearer={}",
+    '{{"client_secret":"{}"}}',
+    "key={}",
+    '"key": "{}"',
+])
+def test_a_guid_after_a_credential_cue_is_destroyed_and_never_vaulted(line):
+    pipe = pipeline.Pipeline()
+    out = pipe.redact(line.format(CUED_GUID)).text
+    assert CUED_GUID not in out and "<REDACTED:API_KEY>" in out
+    assert not any(CUED_GUID in e["value"] for e in pipe.vault.entries.values())
+
+
+@pytest.mark.parametrize("line", [
+    "session {} opened", "x={}", "detail={}", "ref={}", "meta={}",
+    "partition_key={}", "primary key {} duplicated", "credential_id={}",
+])
+def test_a_guid_without_a_strong_cue_still_correlates(line):
+    pipe = pipeline.Pipeline()
+    pipe.redact(line.format(CUED_GUID))
+    assert any(CUED_GUID == e["value"] for e in pipe.vault.entries.values())
+
+
+@pytest.mark.parametrize("line", ["rejected credential {} for job", 'access_key="{}"', "key={}"])
+def test_a_dashless_guid_after_a_credential_cue_is_destroyed(line):
+    value = CUED_GUID.replace("-", "")
+    pipe = pipeline.Pipeline()
+    assert value not in pipe.redact(line.format(value)).text
+    assert not any(value in e["value"] for e in pipe.vault.entries.values())

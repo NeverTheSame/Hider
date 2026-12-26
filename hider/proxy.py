@@ -19,10 +19,11 @@ Invariants, in the order that matters:
   somehow still remains, the request is refused. This is the output guardrail
   on the request side: the tiers are probabilistic past tier 1, the vault is
   not.
-* **The path stays the caller's.** The Authorization header and vendor
-  headers pass through untouched; this gateway holds no provider
-  credentials of its own. Point the client's base URL at it and nothing else
-  changes.
+* **Only what is inspected crosses.** Endpoints, headers, fields, roles and
+  content shapes are allowlisted; anything else (tools, images, metadata) is
+  refused with 400 before the upstream is contacted, and an unlisted header
+  is dropped. The Authorization header passes through; this gateway holds no
+  provider credentials of its own.
 * **Streaming is rewritten honestly.** ``stream: true`` is forwarded as a
   stream. Each delta is released as soon as it cannot be the start of a
   pseudonym that is still arriving (``HoldbackDetokenizer``), so the client
@@ -63,11 +64,65 @@ from typing import Iterator
 from . import llm_backend, pipeline, pseudonym
 from . import sweep as sweep_mod
 
-#: Headers that must not be forwarded verbatim: hop-by-hop fields, and the
-#: ones whose value this gateway owns.
-HOP_BY_HOP = {
-    "host", "content-length", "connection", "keep-alive", "transfer-encoding",
-    "upgrade", "proxy-authorization", "te", "trailer",
+#: The outbound allowlist. What is not named here is not inspected, so it does
+#: not leave: endpoints, headers, request fields, roles and content shapes.
+ENDPOINTS = ("/v1/chat/completions", "/v1/completions")
+FORWARDED_HEADERS = {
+    "authorization", "api-key", "content-type", "accept",
+    "openai-organization", "openai-project", "openai-beta",
+}
+ROLES = ("system", "developer", "user", "assistant")
+#: Assistant keys a client echoes back from a reply; accepted only when empty.
+EMPTY_ECHOES = ("refusal", "tool_calls", "function_call", "audio", "annotations")
+_MODEL_RE = re.compile(r"[A-Za-z0-9._:/-]{1,128}")
+
+
+def _number(v) -> bool:
+    return isinstance(v, (int, float)) and not isinstance(v, bool)
+
+
+def _strings(v) -> bool:
+    return isinstance(v, str) or (isinstance(v, list) and all(isinstance(i, str) for i in v))
+
+
+def _messages_ok(v) -> bool:
+    if not isinstance(v, list):
+        return False
+    for msg in v:
+        if not isinstance(msg, dict) or msg.get("role") not in ROLES:
+            return False
+        for key, value in msg.items():
+            if key in ("role", "content"):
+                continue
+            if not (key in EMPTY_ECHOES and value in (None, [])):
+                return False
+        content = msg.get("content")
+        if isinstance(content, list):
+            if not all(isinstance(p, dict) and set(p) == {"type", "text"}
+                       and p["type"] == "text" and isinstance(p["text"], str)
+                       for p in content):
+                return False
+        elif content is not None and not isinstance(content, str):
+            return False
+    return True
+
+
+FIELDS = {
+    "model": lambda v: isinstance(v, str) and _MODEL_RE.fullmatch(v) is not None,
+    "messages": _messages_ok,
+    "prompt": _strings,
+    "stop": _strings,
+    **{k: _number for k in (
+        "temperature", "top_p", "n", "max_tokens", "max_completion_tokens",
+        "presence_penalty", "frequency_penalty", "seed", "top_logprobs")},
+    "stream": lambda v: isinstance(v, bool),
+    "logprobs": lambda v: isinstance(v, bool) or _number(v),
+    "stream_options": lambda v: isinstance(v, dict) and set(v) <= {"include_usage"}
+    and all(isinstance(i, bool) for i in v.values()),
+    "response_format": lambda v: isinstance(v, dict) and set(v) == {"type"}
+    and v["type"] in ("text", "json_object"),
+    "logit_bias": lambda v: isinstance(v, dict)
+    and all(k.isdecimal() and _number(i) for k, i in v.items()),
 }
 
 DEGRADED_STATUS = 503
@@ -87,6 +142,20 @@ class Refused(Exception):
         super().__init__(message)
         self.status = status
         self.message = message
+
+
+def check_request(body: dict) -> None:
+    """Raise :class:`Refused` for anything outside the allowlist.
+
+    The message names only allowlisted fields: an unknown key is caller data.
+    """
+    for key, value in body.items():
+        ok = FIELDS.get(key)
+        if ok is None:
+            raise Refused(400, "unsupported request field; refusing to forward it "
+                               "(allowed: " + ", ".join(sorted(FIELDS)) + ")")
+        if value is not None and not ok(value):
+            raise Refused(400, f"unsupported shape in field '{key}'; refusing to forward it")
 
 
 def _error_body(message: str) -> bytes:
@@ -324,11 +393,12 @@ class RedactionGateway:
                     for part in content:
                         if isinstance(part, dict) and isinstance(part.get("text"), str):
                             texts.append(part["text"])
-        prompt = body.get("prompt")
-        if isinstance(prompt, str):
-            texts.append(prompt)
-        elif isinstance(prompt, list):
-            texts.extend(p for p in prompt if isinstance(p, str))
+        for key in ("prompt", "stop"):
+            value = body.get(key)
+            if isinstance(value, str):
+                texts.append(value)
+            elif isinstance(value, list):
+                texts.extend(value)
         return texts
 
     @staticmethod
@@ -344,11 +414,12 @@ class RedactionGateway:
                     for part in content:
                         if isinstance(part, dict) and isinstance(part.get("text"), str):
                             part["text"] = next(it)
-        prompt = body.get("prompt")
-        if isinstance(prompt, str):
-            body["prompt"] = next(it)
-        elif isinstance(prompt, list):
-            body["prompt"] = [next(it) if isinstance(p, str) else p for p in prompt]
+        for key in ("prompt", "stop"):
+            value = body.get(key)
+            if isinstance(value, str):
+                body[key] = next(it)
+            elif isinstance(value, list):
+                body[key] = [next(it) for _ in value]
 
     def redact_payload(self, body: dict) -> list[dict]:
         """Redact every caller-authored text field, in place.
@@ -409,7 +480,7 @@ class RedactionGateway:
             self.upstream_base + path, data=payload, method="POST"
         )
         for k, v in headers.items():
-            if k.lower() not in HOP_BY_HOP:
+            if k.lower() in FORWARDED_HEADERS:
                 req.add_header(k, v)
         req.add_header("X-Hider-Redacted", "v1")
         return req
@@ -592,7 +663,8 @@ class RedactionGateway:
 
     def handle(self, path: str, payload: bytes, headers: dict) -> Response:
         rid = uuid.uuid4().hex[:16]
-        row: dict = {"schema": LOG_SCHEMA, "request_id": rid, "path": path,
+        row: dict = {"schema": LOG_SCHEMA, "request_id": rid,
+                     "path": path if path in ENDPOINTS else "unsupported",
                      "ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
                      "stream": False, "degraded": False}
         out_headers = {"X-Hider-Request-Id": rid}
@@ -610,13 +682,16 @@ class RedactionGateway:
 
     def _handle(self, path: str, payload: bytes, headers: dict, row: dict,
                 out_headers: dict) -> Response:
+        if path not in ENDPOINTS:
+            raise Refused(404, "unsupported endpoint")
         try:
             body = json.loads(payload.decode("utf-8"))
             if not isinstance(body, dict):
                 raise ValueError("payload is not a JSON object")
         except (ValueError, UnicodeDecodeError) as e:
             raise Refused(400, f"unparseable payload: {e}") from e
-        row["model"] = body.get("model") if isinstance(body.get("model"), str) else None
+        check_request(body)
+        row["model"] = body.get("model")
         row["stream"] = bool(body.get("stream"))
 
         t0 = time.perf_counter()
@@ -711,7 +786,7 @@ def make_server(host: str, port: int, gateway: RedactionGateway) -> ThreadingHTT
                 self._reply(404, _error_body("not found"))
 
         def do_POST(self):
-            if self.path not in ("/v1/chat/completions", "/v1/completions"):
+            if self.path not in ENDPOINTS:
                 self._reply(404, _error_body("unsupported endpoint"))
                 return
             try:

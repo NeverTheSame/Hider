@@ -46,9 +46,10 @@ def audit(data):
             pipe = pipeline.Pipeline(tiers, vault=pseudonym.EntityVault(key=b"synthetic-audit"))
             gw = proxy.RedactionGateway(url, pipe)
             response = gw.handle(path, json.dumps(body).encode(), headers or {})
-            if response.status == 503 and not received:
+            if response.status in (400, 404, 503) and not received:
                 reason = json.loads(response.body)["error"]["message"]
-                refusals["known_value" if reason.startswith("a known identifier") else "other"] += 1
+                refusals["known_value" if reason.startswith("a known identifier")
+                         else "unsupported" if response.status != 503 else "other"] += 1
                 return None, pipe.vault
             if response.status != 200 or len(received) != 1:
                 raise RuntimeError(f"Unexpected HTTP outcome: {response.status}, {len(received)} receipts")

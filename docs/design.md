@@ -98,6 +98,13 @@ Three invariants hold everywhere, enforced by tests rather than by convention:
 - **Secrets are destroyed, identifiers are pseudonymised.** Decided by the
   entity spec, never by the call site.
 
+## What the gateway forwards
+
+Only `/v1/chat/completions` and `/v1/completions`, with allowlisted headers,
+fields, roles and plain text content (`hider/proxy.py`). Tools, images,
+metadata and unknown fields are refused with 400 before the upstream is
+contacted; an unlisted header is dropped.
+
 ## Working from real bundles safely
 
 The templates here were bootstrapped from public log-format conventions. To add
