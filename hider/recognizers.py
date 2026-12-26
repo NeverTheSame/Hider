@@ -1023,6 +1023,43 @@ class PersonalNumberRecognizer(LocalRecognizer):
                 for kind, (a, b) in found if not entities or kind in entities]
 
 
+class FieldIdentityRecognizer(LocalRecognizer):
+    """A username or host named by its field, or the host of a syslog line.
+
+    Without a key (``for jdoe``, a name alone in prose) it is a declared miss:
+    an ordinary word and a short login have the same shape.
+    """
+
+    _SEP = r"[\"']?[ \t]*[=:][ \t]*[\"']?"
+    _VALUE = r"([A-Za-z][A-Za-z0-9]*(?:[._-][A-Za-z0-9]+)*)(?![\w@\\/.-])"
+    PATTERNS = (
+        ("PATH_ACCOUNT", re.compile(
+            r"(?i)(?<![A-Za-z0-9])(?:user|usr|suser|duser|username|member|subject)"
+            + r"[\"']?(?:=|[ \t]*:[ \t]*(?=[\"']))[\"']?" + _VALUE)),
+        ("HOSTNAME_FQDN", re.compile(
+            r"(?i)(?<![A-Za-z0-9])(?:host|hostname|shost|dhost|instance|backend)"
+            + _SEP + _VALUE)),
+        ("HOSTNAME_FQDN", re.compile(
+            r"(?:\d\d:\d\d:\d\dZ?|[+-]\d\d:\d\d) "
+            r"([a-z][a-z0-9]*(?:-[a-z0-9]+)+) [\w./-]+(?:\[\d+\])?:")),
+    )
+    PLAIN = frozenset({"localhost", "root", "system", "admin", "anonymous", "guest"})
+
+    def __init__(self) -> None:
+        super().__init__(supported_entities=["PATH_ACCOUNT", "HOSTNAME_FQDN"],
+                         name="FieldIdentityRecognizer")
+
+    def load(self) -> None:
+        return None
+
+    def analyze(self, text, entities, nlp_artifacts=None, regex_flags=None):
+        return [RecognizerResult(entity_type=kind, start=m.start(1), end=m.end(1),
+                                 score=0.6, analysis_explanation=None)
+                for kind, rx in self.PATTERNS if not entities or kind in entities
+                for m in rx.finditer(text)
+                if not _is_non_secret(m.group(1)) and m.group(1).lower() not in self.PLAIN]
+
+
 class PrivateKeyBlockRecognizer(LocalRecognizer):
     """PEM private key material, whole block or one body line at a time.
 
@@ -1677,6 +1714,7 @@ def custom() -> list[LocalRecognizer]:
         EnvCredentialRecognizer(),
         CuedGuidRecognizer(),
         PersonalNumberRecognizer(),
+        FieldIdentityRecognizer(),
         PrivateKeyBlockRecognizer(),
         windows_user_path(),
         CustomerPathRecognizer(),

@@ -61,7 +61,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Iterator
 
-from . import llm_backend, pipeline, pseudonym
+from . import llm_backend, pipeline, pseudonym, verify
 from . import sweep as sweep_mod
 
 #: The outbound allowlist. What is not named here is not inspected, so it does
@@ -703,6 +703,14 @@ class RedactionGateway:
         row["sweep_hits"] = sum(1 for e in events if e["tier"] == "sweep")
         row["events"] = events
         forwarded = json.dumps(body).encode("utf-8")
+        try:
+            found = verify.findings(forwarded)
+        except Exception as e:
+            raise Refused(DEGRADED_STATUS,
+                          "outbound verifier failed; refusing to forward") from e
+        if found:
+            raise Refused(DEGRADED_STATUS, "outbound verifier found " + ", ".join(found)
+                          + "; refusing to forward")
 
         if row["stream"]:
             status, resp, ctype = self.forward_stream(path, forwarded, headers)

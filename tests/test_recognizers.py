@@ -1170,3 +1170,28 @@ def test_mac_and_cued_phone_numbers_are_pseudonymised(line, value):
 ])
 def test_pii_shaped_lookalikes_stay_readable(line):
     assert pipeline.Pipeline().redact(line).text == line
+
+
+@pytest.mark.parametrize("line,value", [
+    ("login user=jdoe42 ok", "jdoe42"),
+    ('{"usr":"maria_lopez"}', "maria_lopez"),
+    ("CEF suser=t.okafor act=read", "t.okafor"),
+    ('member="hvargas" added', "hvargas"),
+    ("shost=db-emea07 refused", "db-emea07"),
+    ("backend=cache-node-12 slow", "cache-node-12"),
+    ('"hostname": "fs204" mounted', "fs204"),
+    ("2026-08-21T09:02:34Z web-prd-03 sshd[411]: session opened", "web-prd-03"),
+])
+def test_a_user_or_host_named_by_its_field_is_pseudonymised(line, value):
+    pipe = pipeline.Pipeline()
+    assert value not in pipe.redact(line).text
+    assert any(value == e["value"] for e in pipe.vault.entries.values())
+
+
+@pytest.mark.parametrize("line", [
+    "user=unknown rejected", "host=localhost ready", "member count: 12",
+    "waiting for response", "the user logged out", "subject: restore failed",
+    "user=null", "instance=2",
+])
+def test_words_beside_a_user_or_host_key_stay_readable(line):
+    assert pipeline.Pipeline().redact(line).text == line

@@ -66,6 +66,11 @@ custom header is dropped.
 With the SSN, card, MAC and phone rules: 1,269 requests hold a labeled value;
 SSN 0, MAC 0, phone 66, card 112, host 595, username 735.
 
+With the username and host field rules and the outbound verifier: 2,982
+forwarded, 18 refused (15 known value, 3 verifier); 940 hold a labeled value;
+host 472, username 403, card 112, phone 66. These rules were written against
+this split: measure on unseen data before quoting them.
+
 ## Pilot gates
 
 1. **Choose one workflow.** Start with a dedicated text-only chat client and

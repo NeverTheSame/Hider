@@ -58,8 +58,15 @@ input and a custom header**. Treat those paths as unsupported until tested.
 - Priority 2 done for strong cues: vaulted labeled secrets fell from 75 to 17.
   The 17 follow weak cues and stay a declared miss.
 - Priority 3 partly done, same split: readable SSNs 602 to 0, MAC 497 to 0,
-  phones 300 to 66, cards 440 to 112. Hosts (595) and usernames (735) are open.
-- Priority 4 and Phases 3 and 4 are open.
+  phones 300 to 66, cards 440 to 112, hosts 595 to 472, usernames 735 to 403.
+- Priority 4 done: `hider/verify.py` blocks on e-mail, SSN, card, MAC, JWT,
+  private key or AWS key id in the serialized request. It does not check IP
+  addresses, phones, hosts, users or names.
+- **Phase 2 has not passed**: 940 forwarded requests still hold a labeled value
+  and 17 labeled secrets are vaulted. The new rules were written while reading
+  this split, so its figures are not evidence about unseen logs; the reserved
+  examples in Phase 1 are still needed.
+- Phase 3 waits for operator authorization and an isolated machine.
 
 ## Phase 1 — Establish an independent benchmark
 

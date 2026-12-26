@@ -969,3 +969,42 @@ def test_ordinary_sdk_requests_still_pass_and_stop_is_redacted(stub):
     assert resp.status == 200
     assert MARKER not in json.dumps(stub.bodies)
     assert stub.bodies[0]["stop"][0].startswith("user-")
+
+
+class _BlindTier:
+    name = "tier-blind"
+    cost_per_1k_chars = 0.0
+
+    def detect(self, text, residue):
+        return []
+
+
+@pytest.mark.parametrize("value", [
+    MARKER, "532-48-1177", "4111 1111 1111 1111", "3c:22:fb:9a:01:7e",
+    "-----BEGIN RSA PRIVATE KEY-----",
+])
+def test_the_verifier_refuses_what_the_tiers_missed(stub, tmp_path, value):
+    log = tmp_path / "proxy.jsonl"
+    gw = proxy.RedactionGateway(
+        stub.url, pipeline.Pipeline([_BlindTier()], vault=pseudonym.EntityVault(key=b"k")),
+        log_path=log)
+    body = {"model": "x", "messages": [{"role": "user", "content": f"see {value} now"}]}
+    resp = gw.handle("/v1/chat/completions", json.dumps(body).encode(), {})
+    assert resp.status == 503 and stub.bodies == []
+    assert value not in resp.body.decode() and value not in log.read_text()
+
+
+def test_a_verifier_that_fails_refuses(stub, monkeypatch):
+    def boom(body):
+        raise RuntimeError("broken")
+    monkeypatch.setattr(proxy.verify, "findings", boom)
+    resp = _gateway(stub).handle("/v1/chat/completions", json.dumps(_HELLO).encode(), {})
+    assert resp.status == 503 and stub.bodies == []
+
+
+def test_the_verifier_accepts_the_gateways_own_pseudonyms(stub):
+    text = ("anna.novak@contoso.com from 10.20.30.40 ether=3c:22:fb:9a:01:7e "
+            "phone 415.867.5309 ssn 532-48-1177")
+    body = {"model": "x", "messages": [{"role": "user", "content": text}]}
+    assert _gateway(stub).handle(
+        "/v1/chat/completions", json.dumps(body).encode(), {}).status == 200

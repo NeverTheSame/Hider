@@ -49,6 +49,7 @@ def audit(data):
             if response.status in (400, 404, 503) and not received:
                 reason = json.loads(response.body)["error"]["message"]
                 refusals["known_value" if reason.startswith("a known identifier")
+                         else "verifier" if reason.startswith("outbound verifier")
                          else "unsupported" if response.status != 503 else "other"] += 1
                 return None, pipe.vault
             if response.status != 200 or len(received) != 1:
